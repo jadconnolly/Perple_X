@@ -4767,7 +4767,7 @@ c                                 if ~done, compute objfun for srchc/q
             call dcopy (n,x1,1,x,1)
             call daxpy (n,alfa,dx,1,x,1)
 c                                 hack for simplicial composition
-            call badalf (alfa,n,x,x1,dx,'a')
+            call badalf (alfa,n,x,x1,dx)
 
             outrpc = .true.
 
@@ -4806,7 +4806,7 @@ c                                 compute auxiliary gradient info
          call dcopy (n,x1,1,x,1)
          call daxpy (n,alfa,dx,1,x,1)
 c                                 hack for simplicial composition
-         call badalf (alfa,n,x,x1,dx,'b')
+         call badalf (alfa,n,x,x1,dx)
 
       end if
 c                                 end of npsrch

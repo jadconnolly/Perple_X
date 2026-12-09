@@ -601,16 +601,17 @@ c                                 MC_fit common block:
      *        relerr, mchot, lmass, nomiss, missng, nogood, kiso, 
      *        mcfit, ptonly, mcfrst, nmcov, unplus, mcmode, uncert,
      *        mustft, fitdat, simlim, simmol, needms, sftmax, sftpot,
-     *        sftc, rlsq, rchi, rwch, rnorm, runrm, rcobj
+     *        sftc, rlsq, rchi, rwch, rnorm, runrm, rcobj, xptmis
 
       integer mxpt, cxpt, random, cextra, optct, idxtra, ptry, unmeas,
      *        xptids, xptptr, xptnph, xpterr, mccpd, mcsol, mcid, 
      *        mcids, msloc, msolct, nparm, nunc, mcpct, mcpid, mctrm,
      *        mcj, mccoef, mccoid, lsqchi, blkptr, bstout, uncomp,
      *        skp, jkdiag, lsqchm, mpert, mresid, nmi1, nmi2, nmi3,
-     *        nmi4, nmi5, jfit, likfit, bayfit, meas, cmeas, mcspid
+     *        nmi4, nmi5, jfit, likfit, bayfit, meas, cmeas, mcspid,
+     *        objct
 
-      character xptnam*18, objnam
+      character xptnam*18, objnam, xptmsg*160, parnm*14
 
       double precision xptpt, xptblk, xptc, xpte, cprng, sprng, wcomp, 
      *                 wextra, wmiss, oktol, scores, plow, pdelta, rss,
@@ -636,7 +637,7 @@ c                                 integer
      *               mccoef(k5,m1), mcj(k5,m1), mccoid(k5,m1,m3), cxpt,
      *               blkptr(l11), bstout, uncomp(k5), jkdiag(l12),
      *               nmi1, nmi2, nmi3, nmi4, nmi5, jfit, likfit, 
-     *               bayfit,meas,cmeas(k5),mcspid(k5),
+     *               bayfit,meas,cmeas(k5),mcspid(k5), objct,
 c                                 logical
      *               mcpert, oprt, mcflag(h9), random(3), grh, invxpt,
      *               fprint, grdsch, seed, mcgrid, grhobj, bayes,
@@ -645,9 +646,9 @@ c                                 logical
      *               ptonly, mcfrst, nmcov, unplus, mcmode(l11), mustft,
      *               fitdat, simlim(k5), simmol(k5), needms, sftmax, 
      *               sftpot, sftc, rlsq, rchi, rwch, rnorm, runrm, 
-     *               rcobj,
+     *               rcobj, xptmis,
 c                                 character
-     *               xptnam(l11), objnam(3)
+     *               xptnam(l11), objnam(3), xptmsg(l11), parnm(l2+k5)
 c                                 the untransformed nelder-mead variables
 c                                 go in their own common so that the block
 c                                 can be used in minim. note this requires

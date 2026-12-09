@@ -1924,7 +1924,7 @@ c        rejected indices (with negative values) to the end.
 c                                 end of lsadds
       end
 
-      subroutine badalf (alfa,n,x,x1,dx,char)
+      subroutine badalf (alfa,n,x,x1,dx)
 c---------------------------------------------------------------------
 c hack to prevent linesearch from generating bad alfa values for 
 c simplicial solution models
@@ -1934,8 +1934,6 @@ c---------------------------------------------------------------------
       include 'perplex_parameters.h'
 
       integer j, n
-
-      character char*1
 
       double precision alfa, x(*), x1(*), dx(*), newa, sum
 c---------------------------------------------------------------------

@@ -6097,7 +6097,10 @@ c                                 enthalpic effect o/d effct
 c-----------------------------------------------------------------------
 c gmech computes the mechanical mixture gibbs energy of a solution, if 
 c the solution is an explicit o/d solution the sum does not include the 
-c enthalpies of ordering for the ordered endmembers. 
+c enthalpies of ordering for the ordered endmembers.
+
+c gmech does not include endmember dqfs. this is correct for explicit
+c o/d models as computed by specis
 
 c gmech assumes endmember g have been computed by a prior call to gall.
 c gmchpt or gmchpr should be called when this is not the case.
@@ -13700,7 +13703,7 @@ c-----------------------------------------------------------------------
       double precision gval, dg, g0(m14)
 
       double precision gex, gfesi, gfesic, gerk, gproj, ghybrid, gzero,
-     *                 gfecr1, gcpd, gfes, gmech, gexces, omega, gdqf
+     *          gfecr1, gcpd, gfes, gmech, gexces, omega, gdqf
 
       external gerk, gzero, gex, gfesi, gfesic, gproj, ghybrid, gexces,
      *         gcpd, gfes, gmech, omega, gdqf

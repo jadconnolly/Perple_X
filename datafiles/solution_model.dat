@@ -6533,7 +6533,7 @@ begin_model
 
                                       1 me            Ca      Al       Al     independent
                             Species:  2 coma_q        Na3Ca   Si       Si     independent
-                                      3 koma          K3Ca    Si       Si
+                                      3 koma_q        K3Ca    Si       Si
                                       _____________________________________
 
                                       3 mizz          NaCa3   Si       Al     ordered
@@ -6542,9 +6542,7 @@ begin_model
                             rather than the incorrect enthalpy that follows
                             from table 6.4. JADC, Dec 30, 2013.
 
-                            koma is an ad hoc addition, JADC 2/25 (check how the qdf 
-                            propagates, probably it does not, which means the DG of 
-                            ordering must be adjusted). JADC 10/26
+                            koma_q is an ad hoc addition, JADC 2/25.
 
 Scap(RP)                       | solution name
 abbreviation Scp
@@ -6555,7 +6553,7 @@ full_name    scapolite
 3                          | 2 endmembers
 me
 coma_q
-koma
+koma_q
 
 1                          | ordered species definition
 
@@ -6569,15 +6567,15 @@ begin_excess_function
 w(me coma_q)   20000.
 w(me mizz)   20000.
 w(coma_q mizz) 30000.
-w(me koma)   20000.
-w(koma mizz) 30000.
+w(me koma_q)   20000.
+w(koma_q mizz) 30000.
 end_excess_function
 3                          | 3 site (M1, T2a, T2b) conigurational entropy model
 
 3 4.                       | 2 species on M, 4 sites per formula unit.
 
 z(m,na) = 1/4 mizz  +  3/4 coma_q
-z(m,k) =  3/4 koma
+z(m,k) =  3/4 koma_q
 
 2 1                        | 2 species on T2a, 1 site per formula unit.
 
@@ -6585,16 +6583,33 @@ z(t2a,al) = 1 me
 
 2 2.                       | 2 species on T2b, 1 site per formula unit.
 
-z(t1a,si) = 1 coma_q + 1 koma
+z(t1a,si) = 1 coma_q + 1 koma_q
 
 begin_dqf_corrections
-DQF(coma_q) = 25000
+DQF(coma_q) = 25000        | RP's original value
+
+| DQF(coma_q) = -100000      | this value is a trial and error fit to get plausible Na content
+
+DQF(koma_q) = 25000        | this value is a trial and error fit to get plausible K content
 end_dqf_corrections
 
 end_of_model
                       --------------------------------------------------------
 begin_model
-                             Scapolite. Presumably from Barbara Kuhn's thesis.
+                             Scapolite. Fit to Koyomi Abe's me-rich compositions, hence
+                             the model drops coma/koma endmembers of the Scap(RP) model.
+                             The dqf for miz was derived using mc_fit to obtain a consistent
+                             parameter set for coexisting scap-rich and scap-poor domains
+                             under the assumption that both domains were isothermally
+                             equilibrated. the inversion gave:
+
+| Central model parameter and OBJF values:
+
+|                             P = 9752 +/- 641 bar
+|                             T = 1217 +/- 27 K
+|                             molar O2 scp-rich = 0.557317 * 0.249 m_FeO => Fe#+/Fe2+ = 0.60 +/- 0.04
+|                             molar 02 plg-rich = 0.597368 * 0.249 m_FeO => Fe#+/Fe2+ = 0.56 +/- 0.04
+|                             miz DQF =  0.126550 *8e4 = 10132 +/- 286 J/mol
 
                                                       M       T2a       T2b
                                                      ______________________
@@ -6606,9 +6621,7 @@ begin_model
                                       3 miz           NaCa3   Si       Al     ordered
                                       3 kmiz          KCa3    Si       Al     ordered
 
-                            enthalpy of ordering changed to match thermocalc phase eq,
-                            rather than the incorrect enthalpy that follows
-                            from table 6.4. JADC, Dec 30, 2013.
+                      --------------------------------------------------------
 
 Scap(KA)                       | solution name
 abbreviation Scp
@@ -6618,8 +6631,8 @@ full_name    scapolite
 
 3                          | 2 endmembers
 me
-miz
-kmiz
+miz_q
+kmiz_q
 
 0 0 0  | endmember flags
 0   1   .1  0
@@ -6632,13 +6645,18 @@ end_excess_function
 
 3 4.                       | 2 species on M, 4 sites per formula unit.
 
-z(m,na) = 1/4 miz
-z(m,k) =  1/4 kmiz
+z(m,na) = 1/4 miz_q
+z(m,k) =  1/4 kmiz_q
 
 2 1                        | 2 species on T2a, 2 sites per formula unit.
 
 z(t2a,al) = 1 me
 
+begin_dqf_corrections
+| DQF(miz_q)  = 10132         | from joint inversion, assuming Henryian limit
+DQF(miz_q)  = 50000         | this value is a trial and error fit to get plausible Na content
+DQF(kmiz_q) = 10000         | this value is a trial and error fit to get plausible K content
+end_dqf_corrections
 
 end_of_model
                       --------------------------------------------------------

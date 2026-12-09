@@ -38,7 +38,7 @@ c----------------------------------------------------------------------
       integer n
 c----------------------------------------------------------------------
       write (n,'(/,a,//,a)') 
-     *     'Perple_X release 7.3.3 Nov 10, 2026.',
+     *     'Perple_X release 7.3.4 Dec 9, 2026.',
 
      *     'Copyright (C) 1986-2026 James A D Connolly '//
      *     '<www.perplex.ethz.ch/copyright.html>.'
@@ -74,7 +74,7 @@ c----------------------------------------------------------------------
      *         new.eq.'675'.or.new.eq.'676'.or.new.eq.'678'.or.
      *         new.eq.'679'.or.new.eq.'689'.or.new.eq.'690'.or.
      *         new.eq.'691'.or.new.eq.'719'.or.new.eq.'720'.or.
-     *         new.eq.'730') then 
+     *         new.eq.'730'.or.new.eq.'734') then 
 
          chksol = .true.
 c                                  check data/solution model
@@ -10593,7 +10593,9 @@ c----------------------------------------------------------------------
 c                                convert p0-dz coordinate to nodal 
 c                                values
          i = idint((p0 - vmn(1))/dvr(1)) + 1
-         j = ncol + idint(dz/vz(1))
+c                                correction by Kai Wang, SUSTech, 12/3/2026
+c        j = ncol + idint(dz/vz(1))
+         j = nint((dz - vmn(2))/vz(1)) + 1
 
          v(1) = vn((i-1)*ncol + j, 1)
          v(2) = vn((i-1)*ncol + j, 2)

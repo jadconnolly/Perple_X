@@ -53,5 +53,10 @@ contour_p_interval     1000     | 1000 bar contour interval
 
                                 | options only legible in 7.2.12+:
 
-|contour_z_interval       1      | contour interval for any other variable
-|solution_compositions    T      | plot solution compositions for liquidus/solidus diagrams
+contour_z_interval       1      | contour interval for any other variable
+solution_compositions    T      | plot solution compositions for liquidus/solidus diagrams
+
+                                | options only legible in 7.3.4+:
+
+|P_unit                   bar    | pressure unit for plot axes labels (GPa, MPa, bar, kbar, Pa)
+|T_unit                   K      | temperature unit for plot axes labels (K, C)

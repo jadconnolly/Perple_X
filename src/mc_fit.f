@@ -34,6 +34,14 @@ c                                 perplexwrap.f flags
       sWarn = .false.
 c                                 read input normal thermo files, etc
       call iniprp
+c                                 open n6 for legible output
+c                                 legible output, all results
+      call mertxt (tfname,prject,'.out',0)
+c                                 in case the user has set print, detach the file
+      close (n6)
+      open (n6,file=tfname)
+
+      write (n6,'(80(''-''))')
 c                                 -------------------------------------
 c                                 at this point it's possible to override 
 c                                 options/variable configuration etc
@@ -69,10 +77,6 @@ c                                 open inversion problem file
       if (invxpt.and.grh) then
 
          call errdbg ('grh option not implemented')
-
-      else if (invxpt) then
-
-         call invrs1
 
       else 
 c                                inverse thermobarometry
@@ -169,246 +173,6 @@ c                                 george's conditions:
 
       end
 
-      subroutine invrs1
-c----------------------------------------------------------------------
-      implicit none
-
-      include 'perplex_parameters.h'
-
-      integer i, j, k
-
-      double precision bstx(l2+k5), x(200,l2+k5), sx(l2+k5), ss(l2+k5), 
-     *                 bstobj, oldobj
-c----------------------------------------------------------------------- 
-c                                 best model statistics for error evaluation
-      call mertxt (tfname,prject,'.bst',0)
-      open (n7,file=tfname)
-c                                 initialize drand
-      if (seed) call random_seed
-c                                 get best model, 1st argument sets 
-c                                 random perturbation off, 2nd sets 
-c                                 output of all sucessful 
-      call bstmd1 (.false.,.true., bstx)
-
-      x(1,1:nparm) = bstx(1:nparm)
-
-      oprt = .false.
-
-      do i = 1, nunc(1)
-
-         call opnimc
-
-         call bstmd1 (.true.,.false., bstx)
-
-         x(1+i,1:nparm) = bstx(1:nparm)
-
-         sx(1:nparm) = 0d0
-         ss(1:nparm) = 0d0
-
-         do j = 1, 1 + i
-
-            do k = 1, nparm
-c                                 sum x
-               sx(k) = sx(k) + x(j,k)
-            end do
-
-         end do
-
-         do j = 1, 1 + i
-
-            do k = 1, nparm
-c                                 sum of squares
-               ss(k) = ss(k) + (x(j,k) - sx(k)/(i+1d0))**2
-
-            end do
-
-         end do
-
-         do k = 1, nparm
-c                                 standard deviation
-            ss(k) = dsqrt(ss(k)/(i))
-
-         end do
-
-         write (n7,'(20(g12.6,1x))') ss(1:nparm)
-
-      end do
-
-      close (n7)
-
-      stop
-
-1010  format (/,'Try: ',i4,/)
-1030  format ('Final coordinates: ',5(g12.6,1x))
-1050  format (/,'Number of function evaluations: ',i5,', igood = ',i3,/)
-1080  format ('Initial normalized coordinates: ',5(g12.6,1x))
-1085  format ('Initial coordinates: ',5(g12.6,1x))
-1100  format (i3,' Successes in ',i4,' tries.')
-1110  format (/,'Best result so far is try ',i3,', bstobj = ',g12.6,/)
-1120  format ('ntry = ',i3,', igood = ',i3,', icount = ',i3,
-     *        ', obj = ',g12.6,', ibest = ',i3,', bestobj = ',g12.6)
-
-      end
-
-      subroutine bstmd1 (randm,n6out, bstx)
-c----------------------------------------------------------------------
-      implicit none
-
-      include 'perplex_parameters.h'
-
-      integer i, n, icount, jcount, ifault, j, k, igood, ibest
-
-      logical readyn, bad, randm, n6out
-
-      double precision var(l2+k5), objf, x(l2+k5), sx(l2+k5), x0(l2+k5),
-     *                 tol, step(l2+k5), bstobj, bstx(*), rvar,
-     *                 bstvar(l2+k5)
-
-      external readyn, mcobj2
-
-      integer npt,jdv
-      double precision cptot,ctotal
-      common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
-
-      integer is
-      double precision a,b,c
-      common/ cst313 /a(k5,k1),b(k5),c(k1),is(k1+k5)
-c----------------------------------------------------------------------- 
-c                                 read experimental data and inversion candidates
-c                                 if randm, then experimental data is perturbed within
-c                                 its uncertainty.
-      call mcxpt (n6out,randm)
-c                                 parameter max - min
-      n = 0
-c                                 compounds
-      do i = 1, mccpd
-c                                 for each coefficient
-         do j = 1, mcpct(i)
-            n = n + 1
-            plow(n) = cprng(i,j,1)
-            pdelta(n) = cprng(i,j,2) - cprng(i,j,1)
-c           pcent(n) = (cprng(i,j,2) + cprng(i,j,1))/2d0
-         end do
-      end do
-c                                 solutions
-      do i = 1, mcsol
-c                                 for each term
-         do j = 1, mctrm(i)
-c                                 for each coefficient
-            do k = 1, mccoef(i,j) 
-               n = n + 1
-               plow(n) = sprng(i,j,k,1)
-               pdelta(n) = sprng(i,j,k,2) - sprng(i,j,k,1)
-c              pcent(n) = (sprng(i,j,k,2) + sprng(i,j,k,1))/2d0
-            end do
-         end do
-      end do
-c                                 unscaled step size for search
-      step(1:n) = frac*pdelta(1:n)
-c                                 initialize scaled coordinate
-      sx(1:n) = 0.5d0
-
-      ibest = 0
-      igood = 0
-      bstobj = 1d99
-      oprt = .false.
-      fprint = .false.
-
-      if (n6out) then 
-c                                 output file
-         call mertxt (tfname,prject,'.out',0)
-         open (n6,file=tfname)
-
-         write (n6,*) 'tol/frac/simplx',tol, frac, simplx
-         write (n6,'(80(''-''))')
-      end if 
-
-      do i = 1, mtry
-
-         write (*,1010) i
-         write (*,1080) sx(1:n)
-c                                 unscale sx
-         do j = 1, n
-            x(j) = plow(j) + sx(j)*pdelta(j)
-         end do 
-
-         x0 = x
-c                                 initialize icount in case of failure
-         icount = 0
-
-         write (*,1085) x(1:n)
-
-         call minim (x, step, n, objf, kcount, jprint, invtol, 
-     *                  conchk, iquad, simplx, covar, mcobj2, icount, 
-     *                  jcount, ifault, oktol)
-
-         if (ifault.gt.2.or.(ifault.gt.0.and.objf.gt.1d2)) then 
-
-            write (*,1020) ifault, icount
-
-         else
-
-            igood = igood + 1
-
-            if (objf.lt.bstobj) then 
-               ibest = i
-               bstobj = objf
-               bstx(1:n) = x(1:n)
-               bstvar = var
-            end if
-
-            if (n6out) then
-               write (n6,1120) i, igood, icount, objf, ibest, bstobj
-               write (n6,1085) x0(1:n)
-               write (n6,1030) x(1:n)
-               write (n6,'(80(''-''))')
-            end if
-
-            write (*,1030) x(1:n)
-            write (*,1050) icount, igood
-
-         end if
-
-         write (*,'(80(''-''))')
-c                               new starting point
-         do j = 1, n
-            call random_number (sx(j))
-         end do
-
-      end do
-c                               print residuals for best model
-      x(1:n) = bstx(1:n)
-      oprt = .true.
-c                               write best model to *.bst
-      write (n7,'(20(g12.6,1x))') bstx(1:n), bstobj
-
-      fprint = .true.
-      write (n6,'(80(''-''))')
-      write (n6,1100) igood, mtry
-      write (n6,1110) ibest, bstobj
-      write (n6,'(80(''-''))')
-
-      call mcobj2 (x,objf,rvar,bad)
-      fprint = .false.
-
-      write (*,1100) igood, mtry
-      write (*,1110) ibest, bstobj
-
-      if (n6out) close (n6)
-
-1010  format (/,'Try: ',i4,/)
-1020  format (/,'Minimization FAILED, ifault = ',i3,', icount = ',i4,/)
-1030  format ('Final coordinates: ',5(g12.6,1x))
-1050  format (/,'Number of function evaluations: ',i5,', igood = ',i3,/)
-1080  format ('Initial normalized coordinates: ',5(g12.6,1x))
-1085  format ('Initial coordinates: ',5(g12.6,1x))
-1100  format (i3,' Successes in ',i4,' tries.')
-1110  format (/,'Best result so far is try ',i3,', bstobj = ',g12.6,/)
-1120  format ('ntry = ',i3,', igood = ',i3,', icount = ',i4,
-     *        ', obj = ',g12.6,', ibest = ',i3,', bestobj = ',g12.6)
-
-      end
-
       subroutine invers 
 c----------------------------------------------------------------------
       implicit none
@@ -424,27 +188,15 @@ c----------------------------------------------------------------------
 
       external readyn
 c----------------------------------------------------------------------- 
-c                                 output summary files:
-c                                 ---------------------
-c                                 central model results
-      call mertxt (tfname,prject,'_central.pts',0)
-      open (n0,file=tfname)
-c                                 perturbed model results
-      call mertxt (tfname,prject,'_perturbed.pts',0)
-      open (n11,file=tfname)
-c                                 legible output, all results
-      call mertxt (tfname,prject,'.out',0)
-c                                 in case the user has set print, detach the file
-      close (n6)
-      open (n6,file=tfname)
-
-      write (n6,'(80(''-''))')
 c                                 initialize drand
       if (seed) call random_seed
 
       uncert = .false.
 
-      if (.not.mchot) then 
+      if (.not.mchot) then
+c                                 central model results only if cold start
+         call mertxt (tfname,prject,'_central.pts',0)
+         open (n0,file=tfname)
 c                                 get best model, 1st argument sets 
 c                                 random perturbation off
 c                                 arguments: init, x
@@ -457,11 +209,11 @@ c                                 set cblk to bstx
          x(1,nparm+1) = bstobj
 
       else
-c                                 this call is just doing initialization.
-c                                 arguments: init, x
+c                                 by setting 1st arg true this call is
+c                                 just sets nparm.
          call bstmod (.true., bstx, bfit, bstobj, bstcov, 1)
 
-         if (nunc(1).eq.0) call errdbg ('the value of NUNC in the '//
+         if (nunc(1).eq.0) call errdbg ('number_of_perturbations '//
      *                         'must be > 0 for uncertainty analysis')
 
          write (*,1000) 'Enter the ',nparm,' coordinates and OBJ of the'
@@ -478,14 +230,18 @@ c                                 set the fit-all-data flag
          end if
 
       end if
+c                                 open perturbed pts file
+      call mertxt (tfname,prject,'_perturbed.pts',0)
+      open (n11,file=tfname)
 c                                 write table header to perturbed pts
-      write (n11,1090) vnm(1:nparm),'OBJF','Marker','Misfit',
+      write (n11,1090) parnm(1:nparm),'OBJF','Marker','Misfit',
      *                              'Bayes',cname(1:lbulk)
 c                                 write best model result to perturbed file
       write (n11,1020) 1, bfit, (x(1,j),j=1,nparm+1), 999d0, 0d0, 0d0, 
      *                 (0d0, k = 1, lbulk)
 c                                 trick to save parm ranges in pts file format
       lu = n0
+
       do k = 1, 2
 
          do i = 1, 2
@@ -599,7 +355,7 @@ c                                 standard deviation
 
             write (lu,'(80(''-''))')
             write (lu,1080) mpert
-            write (lu,1025) (vnm(k), k = 1, nparm),'  OBJF  '
+            write (lu,1025) (parnm(k), k = 1, nparm),'  OBJF  '
 
             write (lu,1030) 'Central model parameters:',
      *                       (x(1,k), k = 1, np1)
@@ -655,7 +411,7 @@ c    *                         //'alues: ',(ss(k)/(m-1d0), k = 1, nparm)
 1020  format (1x,i2,2x,i1,2x,*(1pg13.6,1x))
 1025  format (t40,*(3x,a8,3x))
 1030  format (a,t40,*(1pg13.6,1x))
-1040  format (2(80('-'),/),'Starting uncertainty evaluation loop ',
+1040  format (/,2(80('-'),/),'Starting uncertainty evaluation loop ',
      *       'iteration ',i3,' of ',i4,' requested.',/)
 1050  format (/,80('-'),/,
      *       'The results have been written to *.out and *.pts files. ',
@@ -667,15 +423,13 @@ c    *                         //'alues: ',(ss(k)/(m-1d0), k = 1, nparm)
      *          ' of the central model.',/,'When a lack of successful ',
      *          'perturbed models hinders uncertainty assessment ',/,
      *          'possible remedies include:',//,
-     *       2x,'1 - doubling NUNC (*.imc file)',/,
-     *       2x,'2 - doubling MTRY (*.imc file)')
+     *       2x,'1 - doubling number_of_perturbations')
 1065  format (/,'No good solutions found for the perturbation analysis',
      *          '. When a lack of successful ',/,
      *          'perturbed models hinders uncertainty assessment ',/,
      *          'possible remedies include:',//,
-     *       2x,'1 - doubling NUNC (*.imc file)',/,
-     *       2x,'2 - doubling MTRY (*.imc file)')
-1070  format (2x,'3 - changing no_miss to miss_ok (*.imc file)')
+     *       2x,'1 - doubling number_of_tries')
+1070  format (2x,'2 - changing no_missing_phases to T')
 1080  format (/,'After ',i4,' successful perturbations:',/)
 1090  format ('sym fit',*(3x,a8,3x))
 1100  format (/,'Does this model fit all measured analytical data ',
@@ -691,18 +445,18 @@ c init   -> just initialize and return
 c uncert -> use x as starting guess
 c randm  -> perturb observational data within uncertainty
 c xcent  -> on input, if uncert & best_central_model, best central 
-c           model coordinates 
+c           model XINV coordinates 
 c-----------------------------------------------------------------------
       implicit none
 
       include 'perplex_parameters.h'
 
-      integer i, n, icount, ifault, jcount, lu, nblen, mph,
-     *        j, k, igood, ibest, jbest, ipert, ii, bfit
+      integer i, icount, ifault, jcount, lu, nblen, 
+     *        j, k, igood, ibest, jbest, ipert, bfit
 
       logical readyn, bad, improv, init, centrl
 
-      double precision objf, point5, bstcov(*), xcent(*), x(l12),
+      double precision objf, bstcov(*), xcent(*), x(l12),
      *                 x0inv(l12), step(l12), ssp, rvar,
      *                 bstlx(l12), bstlik, bstlx0(l12), oxinv(l12),
      *                 bstbx0(l12), bstbx(l12), bstbay, pertrb
@@ -722,9 +476,6 @@ c-----------------------------------------------------------------------
       integer ipot,jv,iv
       common / cst24 /ipot,jv(l2),iv(l2)
 
-      double precision vmax,vmin,dv
-      common/ cst9  /vmax(l2),vmin(l2),dv(l2)
-
       integer kkp,np,ncpd,ntot
       double precision cp3,amt
       common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
@@ -742,7 +493,15 @@ c                                 models were found
 c                                 doing uncertainty analysis:
          write (strg,'(a,i3)') 'Central model perturbation ',ipert
 c                                 all sources or just analytic
-         if (invunc.eq.1.or.invunc.eq.2) call mccomp (uncert)
+         if (invunc.eq.1.or.invunc.eq.2) then
+
+            if (invxpt) then
+                call mcxpt (uncert)
+            else 
+                call mccomp (uncert)
+            end if 
+
+         end if
 
          if (invunc.eq.1.or.invunc.eq.3) then 
 c                                 make the thermodynamic data 
@@ -766,186 +525,69 @@ c                                 data has already been perturbed
 c                                 in the real data list
                   hinc(i) = hinc(mkptr(i))
                end if
-
+ 
             end do
 
          end if
 
       else
 c                                 doing central model
-c                                 read phase compositions
-         call mccomp (uncert)
+
          write (strg,'(a,i3)') 'Central model '
+
+         if (invxpt) then
+c                                 read experimental data and inversion candidates
+c                                 if uncert, experimental data is perturbed within
+c                                 its uncertainty.
+            call mcxpt (uncert)
+         else 
+c                                 ptx inversion: read phase compositions
+            call mccomp (uncert)
+         end if                           
 
       end if
 
       mcfrst = .false.
-c                                 set george's "weight"
-c KA hack
-      do i = 1, mxpt
-         xptpt(i,5) = 1d0
-      end do
-c                                 for phase simplex and bulk cases, the first 
-c                                 ipot variables are the same
-      n = ipot
-c                                 phase simplex case
-c!!!!!!!!!!!!!!!!!!!! need a local counter!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      if (.not.mcbulk) n = ipot + xptnph(1)
+c                                 setup they x->xinv, xinv->x 
+      call sttrns (step)
 
-      if (unmeas.gt.0) n = n + unmeas
-c KA hack
-c        if (unmeas.gt.0) n = n + 2 * unmeas + 1
-c                                  here's the mess:
-c                                  x(1:ipot) are the independent potentials
-c                                  x(ipot+1,ipot+unmeas) are the unmeasured components
-c                                  and if .not.mcbulk then
-c                                  x(ipot+unmeas+1,ipot+unmeas+nph) are the variables
-c                                  that will be used to map the measured composition 
-c                                  to a nph - 1 simplex using a scale * simplex 
-c                                  transformation which requires that x(ipot+unmeas+1:
-c                                  nparm) are unconstrained 
-c                                  nelder-mead variable indices:
-      nmi1 = ipot + 1
-      nmi2 = ipot + unmeas
-      nmi3 = nmi2 + 1
-      nmi5 = nmi2 + xptnph(1)
-      nmi4 = nmi2 + xptnph(1) - 1
-      mph = xptnph(1)
-
-      do k = 1, nmi5
-         if (k.le.ipot) then
-            plow(k) = vmin(k)
-            pdelta(k) = vmax(k) - vmin(k)
-         else
-            plow(k) = 0d0
-            pdelta(k) = 1d0
-         end if
-      end do
-c                                  initialize ranges for "unconstrained" variables
-c                                  guessing scales for nelder-mead variables to
-c                                  linear values
-      xlow(1:n) = 0d0
-      xdelta(1:n) = 1d0
-c                                  adjust fornelder-mead box transform variables
-      if (sftpot) then
-         xlow(1:ipot) = -sftdel/2d0
-         xdelta(1:ipot) = sftdel
-      end if 
-
-      if (sftc) then 
-         xlow(nmi1:nmi2) = -sftdel/2d0
-         xdelta(nmi1:nmi2) = sftdel
-      end if
-
-      if (sftmax) then 
-c                                  nelder-mead scale * softmax transform
-c                                  variables
-c                                  scale * softmax tranform variables:
-         xlow(nmi3:nmi4) = -dlog(dfloat(mph)) - sftdel/2d0
-         xlow(nmi5) = -dlog(dfloat(mph-1)) - sftdel/2d0
-         xdelta(1:nmi5) = sftdel
-
-      end if
-c                                 initialize to linear step
-       step(1:n) = frac
-c                                 unscale step size for search
-      if (sftpot) step(1:ipot) = frac*xdelta(1:ipot)
-
-      if (sftc) step(nmi1:nmi2) = frac*xdelta(nmi1:nmi2)
-
-      if (sftmax) step(nmi3:nmi5) = frac*xdelta(nmi3:nmi5)
-
-      nparm = n
       ibest = 0
       igood = 0
       ifault = 0
       bstlik = 1d99
       bstbay = 0d0
       jbest = 0
-      point5 = 0.5d0
-c                                 save indices of diagonal elements
-c                                 of the nelder-mead covariance matrix
-      k = 0
-
-      do j = 1, nparm
-         jkdiag(j) = k + j
-         k = k + nparm
-      end do
 
       if (init) return
 
-      if (centrl) then
-c                                 write header to central pts
-         write (n0,1030) vnm(1:nparm),'OBJF','Marker','Misfit',
-     *                                'Bayes', cname(1:lbulk)
-
-      end if
+      if (centrl) write (n0,1030) parnm(1:nparm),
+     *                                         'OBJF','Marker','Misfit',
+     *                                         'Bayes',cname(1:lbulk)
 c                                 if doing uncertainty on input xcent is the 
 c                                 central model x
       do i = 1, mtry
 c                                 counter in mcobj2
          optct = 0
+c                                 initialize icount in case of failure
+         icount = 0
+c                                 common version of icount
+         objct = 0
 c                                 initialize covar(1) to prevent re-use of old 
 c                                 covariance results
          covar(1) = 0d0
-c                                 invxpt and invptx have different
-c                                 initialization, and georges grid search 
-c                                 yet another
-         if (uncert.and.mtry.eq.1) then
-c                                 using the best central model coordinates as
-c                                 starting guess and perturbing the 
-c                                 observational data
-            xinv(1:n) = xcent(1:n)
-            call trnsyx (x)
-
-         else if (i.eq.1) then
-c                                 doing the 1st try of either central or
-c                                 uncertainty analysis. initialize to linear
-            x(1:n) = 0.5d0
-c                                 initialize x values to range centers
-c                                 box transform variables:
-            if (sftpot)  x(1:ipot) = 0d0
-            if (sftc)  x(nmi1:nmi2) = 0d0
-c                                 scale * softmax tranform variables:
-            if (sftmax) then 
-               x(nmi3:nmi4) = -dlog(dfloat(mph))
-               x(nmi5) = -dlog(dfloat(mph-1))
-            end if
-
-         else if (uncert.or.(centrl.and.i.gt.1)) then
-c                                  doing different starting guess for the 
-c                                  central model or doing uncertainty with
-c                                  random starting guesses.
-            do j = 1, n
-
-               if (sftpot.and.j.le.ipot .or. sftc.and.j.ge.nmi1) then
-c                                 sigmoid box transformation x => [xlow,xlow+xdelta]
-                  x(j) = xlow(j) + pertrb (point5,1d0) * xdelta(j)
-               else
-c                                 linear transformation x => [0,1]
-                  x(j) = pertrb (point5,1d0)
-
-               end if
-
-            end do
-
-         end if 
-c                                 convert x to xinv
-c                                 save starting coordinate
-         call trnsxy (x)
-         x0inv(1:n) = xinv(1:n)
+c                                 set the starting point for the Nelder-Meade search
+         call setx0 (x, x0inv, xcent, i)
 c                                 Nelder-Meade search:
-c                                 initialize icount in case of failure
-         icount = 0
-
-         call minim (x, step, n, objf, kcount, jprint, invtol, 
+         call minim (x, step, nparm, objf, kcount, jprint, invtol, 
      *                  conchk, iquad, simplx, covar, mcobj2, icount, 
      *                  jcount, ifault, oktol)
+c                                 georges minim patches likely 
 c                                 check that this is the best x
          oxinv = xinv
+
          call trnsxy (x)
 
-         do j = 1, n
+         do j = 1, nparm
             if (oxinv(j).ne.xinv(j)) then
                write (*,*) 'whoa ',j,xinv(j) - oxinv(j)
             end if
@@ -973,12 +615,12 @@ c                                 write failure msgs
             lu = 6
 
             do 
-               write (lu,'(80(''-''))')
+               write (lu,'(/,80(''-''))')
                write (lu,'(a)') strg1(1:nblen(strg1))
                write (lu,1080) igood
                if (uncert) write (lu,1085) mpert - 1
                
-               write (lu,'(80(''-''))')
+               write (lu,'(/,80(''-''))')
                if (lu.eq.n6) exit
                lu = n6
             end do 
@@ -991,7 +633,8 @@ c                                  cycle won't work for george
      *                                        ' converged'
             call deblnk (strg1)
 c                                  got a legitimate result
-            if (nomiss.and.missng.or.objf.gt.mxobjf) then
+            if ((nomiss.and.missng.and..not.invxpt).or.objf.gt.mxobjf)
+     *                                                              then
 c                                  but reject because either no_miss or 
 c                                  objf > filter
 c                                  -----------------------------------------
@@ -1004,7 +647,7 @@ c              .or. mustft.and..not.fitdat) then
 
                do
 
-                  write (lu,'(80(''-''))')
+                  write (lu,'(/,80(''-''))')
                   write (lu,'(a,a,a)') 'Although ',strg1(1:nblen(strg1))
      *                           ,' the result will be rejected because'
                   if (objf.gt.mxobjf) then 
@@ -1030,7 +673,7 @@ c              .or. mustft.and..not.fitdat) then
 
             else
 
-               nogood = .false.
+               if (.not.(nomiss.and.missng.and.invxpt)) nogood = .false.
 
             end if
 
@@ -1056,11 +699,12 @@ c                                 bstbx  - maximum bayesian x
 c                                 bstbx0 - initial x of max bayesian
 c                                 bstbco - max bayesian covariance/correlation matrix
 c                                 bay    - current bayesian probability
-            call savbst (objf,bstlik,bstlx,ssp,x0inv,bstlx0,
-     *                   bstbx0,bstbay,bstbx,n,i,ibest,jbest,igood)
+            if (.not.xptmis) 
+     *                  call savbst (objf,bstlik,bstlx,ssp,x0inv,bstlx0,
+     *                          bstbx0,bstbay,bstbx,i,ibest,jbest,igood)
 c                                 write all successful results to 
 c                                 *_central.pts file
-            if (centrl) then
+            if (centrl.and.(nomiss.and..not.xptmis)) then
                if (bayes) then 
                   write (n0,1025) 6, jfit, (xinv(j),j=1,nparm), bay, 
      *                            999d0, objf, bay,
@@ -1085,12 +729,19 @@ c                                 to n6 (*.out), n11 (*.pts)
 c                                 call to prtsum may change cblk (bulk composition)
 c                                 but keeps original x
             call prtsum (objf,bstlik,ssp,x0inv,
-     *                   bstbay,n,ibest,jbest,igood,jcount,
+     *                   bstbay,ibest,jbest,igood,jcount,
      *                   icount,strg1)
 c                                 write details of scoring to *.out console and n6
             fprint = .true.
+
             call mcobj2 (x,objf,rvar,bad)
+            if (nomiss.and.(xptmis.neqv.missng)) call errdbg
+     *                     ('xptmis and missing inconsistent')
+
             fprint = .false.
+
+            write (*,'(80("-"))')
+            write (n6,'(80("-"))')
 
          end if
 
@@ -1114,23 +765,40 @@ c                               terminate if no good result on central model
          end if
 
       else
+
+         lu = 6
+
+         do j = 1, 2
 c                               return if no good result on a pertubed model
+            write (lu,'(/)')
+            write (lu,1093)
+
+            if (missng.and.nomiss) then
+
+               write (lu,1094) strg1(1:nblen(strg1))
+           else
+
+                write (lu,1095) strg1(1:nblen(strg1))
+           end if
+
+           write (lu,1093)
+
+           lu = n6
+
+        end do
+               
          if (nogood) return
 
       end if
 
       if (bstout.eq.3.and.centrl) then
-c                               only writing best model output
-c                               write best model to *.out
+c                                 only writing best model output
+c                                 write best model to *.out
          do j = 1, 2
-c KA hack, this isn't doing anything useful
-            do ii = 1, mxpt
-               call mcsetb (ii)
-            end do
 c                                 loop to write to console and *.out
 c                                 write notice and stats to console
             call prtsum (objf,bstlik,ssp,x0inv,
-     *                   bstbay,n,ibest,jbest,igood,jcount,
+     *                   bstbay,ibest,jbest,igood,jcount,
      *                   icount,strg1)
 
          end do
@@ -1139,24 +807,24 @@ c                                 write notice and stats to console
 c                                 set choice for statistics computation
 c                                 on return to invers
       if (bayes) then
-         xinv(1:n) = bstbx(1:n)
-         bstcov(1:n**2) = bstbco(1:n**2)
+         xinv(1:nparm) = bstbx(1:nparm)
+         bstcov(1:nparm**2) = bstbco(1:nparm**2)
          bfit = bayfit
          objf = bstbay
       else
-         xinv(1:n) = bstlx(1:n)
-         bstcov(1:n**2) = bstlco(1:n**2)
+         xinv(1:nparm) = bstlx(1:nparm)
+         bstcov(1:nparm**2) = bstlco(1:nparm**2)
          bfit = likfit
          objf = bstlik
       end if
 
       if (bstout.eq.3.and.centrl) then
 c                                 mcobj2 uses the Nelder-Mead variables
-            call trnsyx (x)
+         call trnsyx (x)
 c                                 write details of scoring to *.out console and n6
-            fprint = .true.
-            call mcobj2 (x,objf,rvar,bad)
-            fprint = .false.
+         fprint = .true.
+         call mcobj2 (x,objf,rvar,bad)
+         fprint = .false.
 
       end if
 
@@ -1167,9 +835,8 @@ c                                 write details of scoring to *.out console and 
 1030  format ('sym fit',*(3x,a8,3x))
 1060  format (/,'No good solutions found for your unperturbed observat',
      *          'ional data execution will',/,'be terminated. Possible',
-     *          ' remedies:',//,
-     *       2x,'1 - double MTRY (*.imc file)')
-1070  format (2x,'2 - change no_miss to miss_ok (*.imc file)')
+     *          ' remedies:',//,2x,'1 - double number_of_tries')
+1070  format (2x,'2 - change no_missing_phases to F')
 1080  format (i4,' tries have converged so far.')
 1085  format (i4,' successful perturbations so far.')
 1090  format ('one or more observed phases are not predicted. To use ',
@@ -1180,6 +847,11 @@ c                                 write details of scoring to *.out console and 
 1092  format ('the model does not predict all analytical data within ',
      *        'its uncertainty')
 1093  format (80('-'))
+1094  format ('Although ',a,' it will be rejected because ',/,
+     *        'one or more observed phases were not p',
+     *        'redicted; to use such results set',/,
+     *        'no_missing_phases to T.')
+1095  format (a,' did not converge.')
 1100  format (/,'**warning ver505** quadratic surface fitting failed. ',
      *        'The Nelder Mead Covariance',/,'and correlation matrices',
      *        ' will not be available for this result. Increasing',/,
@@ -1216,6 +888,9 @@ c-----------------------------------------------------------------------
 
       external nblen
 
+      integer ipot,jv,iv
+      common/ cst24 /ipot,jv(l2),iv(l2)
+
       double precision vmax,vmin,dv
       common/ cst9  /vmax(l2),vmin(l2),dv(l2)
 
@@ -1237,11 +912,15 @@ c                                 unmeasured component counter
 c KA hack
 c10    unmeas = 0
       unmeas = 0
+c                                 george's weight
+      xptpt(mxpt,5) = 1d0
+c                                 initialize parameter counte
+      nparm = ipot
 c                                 effect bulk specification
       mcbulk = .false.
 
-      vnm(1) = 'P_bar'
-      vnm(2) = 'T_K'
+      parnm(1) = 'P_bar'
+      parnm(2) = 'T_K'
 c                                 -------------------------------------
 c                                 IMC file input Section 5
       call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
@@ -1285,6 +964,8 @@ c                                 temperature range
       end if
 
       call redunm
+
+      nparm = nparm + unmeas
 c                                 read optional effective bulk
       call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
 
@@ -1300,6 +981,8 @@ c                                 read optional effective bulk
       end if
 c                                 read the assemblage data
       call gtassmb (comp,ecomp,randm,'assemblage',bad)
+
+      if (.not.mcbulk) nparm = nparm + xptnph(mxpt)
 
 c KA hack
 c     if (mxpt.eq.1) then
@@ -1356,7 +1039,7 @@ c                                 read optional unmeasured components
             if (uncomp(unmeas).eq.0) call errdbg (val//' is an invalid'/
      *                               /' component name')
 
-            vnm(unmeas+2) = 'C_'//val
+            parnm(unmeas+2) = 'C_'//val
 
             call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
 c                                 look for limiting components
@@ -1433,7 +1116,7 @@ c
 
       end
 
-      subroutine mcxpt (n6out, randm)
+      subroutine mcxpt (randm)
 c-----------------------------------------------------------------------
 c a subprogram to read auxilliary input file for MC inversion of exptal
 c data. parameters:
@@ -1444,7 +1127,7 @@ c-----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      logical ok, bad, randm, n6out, done, eof
+      logical ok, bad, randm, eof
 
       integer i, j, k, ier, id, nblen
 
@@ -1488,6 +1171,7 @@ c                                 read solutions and compounds to be perturbed
 
       mccpd = 0
       mcsol = 0
+      mcbulk = .true.
 
       ok = .false.
       bad = .false.
@@ -1521,45 +1205,8 @@ c                                 compound
             call redcpd (id)
 
          else if (id.gt.0) then
-c                                 mcsol counts parameter groups,
-c                                 rather than solutions
-            mcsol = mcsol + 1
 
-            mcids(mcsol) = id
-c                                initialize term counter
-            mctrm(mcsol) = 0
-c                                initialize coefficient counter
-            mccoef(mcsol,1:m1) = 0
-c
-            done = .false.
-c                                 read parameter group for a solution
-c                                 first read the initial tag to determine
-c                                 the group type
-c                                 W -> excess function group
-c                                 D -> internal DQF group
-c                                 e -> end_list -> end of group
-            call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
-
-            if (key(1:1).eq.'D'.or.key(1:1).eq.'d') then
-c                                 DQF group
-               call reddqf (id)
-c                                 set the group type (excess term)
-               mcspid(mcsol) = 2
-
-            else if (key(1:1).eq.'W'.or.key(1:1).eq.'w') then
-c                                 Excess group
-               call redtrm (id)
-c                                 set the group type (excess term)
-               mcspid(mcsol) = 1
-
-            else 
-
-               call errdbg ('invalid parameter'//' for '//tname)
-
-            end if 
-c                                 flag to make gall recalculate
-c                                 static compounds
-            mcflag(id) = .true.
+            call redsol (id)
 
          end if
 
@@ -1567,14 +1214,10 @@ c                                 static compounds
 c                                 holy schmoly! if you followed that mess
 c                                 you deserve a medal. count the parameters
 c                                 and echo them if requested
-      do i = 1, 2
-         if (i.eq.1.and.n6out) then
-            call parmct (n6out,n6)
-         else if (i.eq.2) then
-            call parmct (.true.,6)
-            exit
-         end if
-      end do
+
+c                                 parmct is george's code to count and
+c                                 describe the inversion parameters
+      call parmct 
 
       if (grh) then
 c                                 if grid search, set up counts
@@ -1721,7 +1364,7 @@ c                                 next experiment
 1000  format (/,'**warning ver502** observation: ',a,/,'has been rejec',
      *          'ted because it includes a component not specified in: '
      *         ,a,//,80('-'))
-1030  format ('or because it has > 1 composition with no uncertainty')
+1030  format ('or because it has a composition with no uncertainty')
 1040  format (/,'**warning ver502** parameter ',a,' skipped - ',
      *          'not a compound or solution',//,80('-'))
 
@@ -1862,11 +1505,15 @@ c                                 all clear, save id
          xptids(mxpt,nph) = ids
 c                                 initialize phase weight
          invwt(mxpt,nph) = 1d0
+
+         if (.not.invxpt) then 
 c                                 and name:
-         if (ids.lt.0) then 
-            vnm(unmeas+2+nph) = tname
-         else 
-            vnm(unmeas+2+nph) = aname(ids)
+            if (ids.lt.0) then 
+               parnm(unmeas+2+nph) = tname
+            else 
+               parnm(unmeas+2+nph) = aname(ids)
+            end if
+
          end if
 c                                 get optional inversion weighting 
          call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
@@ -2108,7 +1755,7 @@ c                                 between 0 and comp(i)
 
       subroutine gtcomp (comp,ecomp,randm,tag,bad,norm)
 c-----------------------------------------------------------------------
-c read compositional data and uncertainities between begin_\\tag/end_\\tag 
+c read compositional data and uncertainities between begin_//tag/end_//tag 
 c keywords. converts mass units to molar units if lmass.
 c if randm perturbs composition within uncertainty.
 c returns bad if the composition includes a component not specified in
@@ -2291,6 +1938,64 @@ c                                 fail, and what's with the > 1?
 
       end
 
+      subroutine redsol (id)
+c----------------------------------------------------------------------
+c redsol - reads, counts, and names inversion parameter groups for
+c solution model id.
+c----------------------------------------------------------------------
+      implicit none
+
+      include 'perplex_parameters.h'
+
+      integer id, ier
+
+      character key*22, val*3, nval1*12, nval2*12, nval3*12,
+     *          strg*40, strg1*40
+
+      character tname*10
+      logical refine, lresub
+      common/ cxt26 /refine,lresub,tname
+c----------------------------------------------------------------------
+c                                 mcsol counts parameter groups,
+c                                 rather than solutions
+            mcsol = mcsol + 1
+
+            mcids(mcsol) = id
+c                                 initialize term counter
+            mctrm(mcsol) = 0
+c                                 initialize coefficient counter
+            mccoef(mcsol,1:m1) = 0
+c                                 read parameter group for a solution
+c                                 first read the initial tag to determine
+c                                 the group type
+c                                 W -> excess function group
+c                                 D -> internal DQF group
+c                                 e -> end_list -> end of group
+            call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
+
+            if (key(1:1).eq.'D'.or.key(1:1).eq.'d') then
+c                                 DQF group
+               call reddqf (id)
+c                                 set the group type (excess term)
+               mcspid(mcsol) = 2
+
+            else if (key(1:1).eq.'W'.or.key(1:1).eq.'w') then
+c                                 Excess group
+               call redtrm (id)
+c                                 set the group type (excess term)
+               mcspid(mcsol) = 1
+
+            else 
+
+               call errdbg ('invalid parameter'//' for '//tname)
+
+            end if 
+c                                 flag to make gall recalculate
+c                                 static compounds
+            mcflag(id) = .true.
+
+      end 
+
       subroutine redtrm (id)
 c----------------------------------------------------------------------
 c redtrm - read excess function term of the form 
@@ -2330,6 +2035,9 @@ c----------------------------------------------------------------------
       integer jend
       common/ cxt23 /jend(h9,m14+2)
 
+      character fname*10, aname*6, lname*22
+      common/ csta7 /fname(h9),aname(h9),lname(h9)
+
       character tname*10
       logical refine, lresub
       common/ cxt26 /refine,lresub,tname
@@ -2347,9 +2055,9 @@ c                                 find expansion type
       end if
 
       if (xtyp.ne.extyp(id)) call errdbg ('excess term type specified'//
-     *                       'for '//tname//'in the *.imc file is inc'//
-     *                       'onsisetent with the expansion for '//tname
-     *                        //'in the solution model file')
+     *                      'for '//tname//' in the *.imc file is inc'//
+     *                      'onsisetent with the expansion for '//tname
+     *                      //' in the solution model file')
 
 c                                 data found, loop to read free terms:
       do
@@ -2453,6 +2161,9 @@ c                                 read the parameter index
                read (strg1,*) 
      *           mccoid(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol)))
 
+               call parnam (3,aname(id),'_W',mctrm(mcsol),
+     *                      mccoef(mcsol,mctrm(mcsol)))
+
                call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
 c                                 read the parameter range
                read (strg1,*) 
@@ -2465,6 +2176,8 @@ c                                 read the coefficient range and grid numbers
      *           mccoid(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol))),
      *           sprng(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol)),1),
      *           sprng(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol)),2)
+
+               call errdbg ('need to call parnam here')
 
                call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
 
@@ -2646,59 +2359,6 @@ c                                 normalize, should be to icp?
 
       end
 
-
-
-      subroutine trnsyx (x)
-c-----------------------------------------------------------------------
-c convert the constrained xinv variables to the unconstrained nelder-mead 
-c x variables.xinv are in cst68.
-
-c x(1:nmi2) - box transformation to simple bounds
-c x(nmi3:nmi5) - scale x softmax transformation to simplicial 
-
-c-----------------------------------------------------------------------
-      implicit none
-
-      include 'perplex_parameters.h'
-
-      integer i
-
-      integer ipot,jv,iv
-      common / cst24 /ipot,jv(l2),iv(l2)
-
-      double precision x(*)
-c-----------------------------------------------------------------------
-
-      do i = 1, nmi2
-
-         if (sftpot.and.i.le.ipot .or. sftc.and.i.ge.nmi1) then
-c                                 undo sigmoid box transformation
-
-            x(i) = -dlog( - (xinv(i) - plow(i) - pdelta(i)) /
-     *                      (xinv(i) - plow(i)) )
-         else
-c                                 undo linear transformation
-            x(i) = (xinv(i) - plow(i))/pdelta(i)
-         end if
-
-      end do
-c                                 done if using bulk composition
-      if (mcbulk) return
-c                                 undo softmax:
-      x(nmi5) = -dlog((1-xinv(nmi5))/xinv(nmi5))
-
-      do i = nmi3, nmi4
-
-         if (xinv(i).gt.nopt(50)) then
-            x(i) = dlog(xinv(i))
-         else 
-            x(i) = dlog(nopt(50))
-         end if
-
-      end do
-c                                 end trnsyx
-      end 
-
       subroutine mcstb2 (id,ip,it,ner)
 c-----------------------------------------------------------------------
 c set bulk composition for MC experiment inversion
@@ -2876,9 +2536,17 @@ c-----------------------------------------------------------------------
       logical fit
 
       double precision term, mode
-c-----------------------------------------------------------------------
-c                                 predicted volumetric mode:
-      mode = props(1,kd)*props(16,kd)/psys(1)
+c-----------------------------------------------------------------------     
+      if (iopt(3).eq.0) then
+c                                 volume
+         mode = props(1,kd)*props(16,kd)/psys(1)
+      else if (iopt(3).eq.2) then
+c                                 molar mode
+         mode = props(16,kd)/psys(16)
+      else 
+c                                 weight fraction 
+         mode = props(16,kd)*props(17,kd)/psys(17)
+      end if
 c                                 calculate residual
       term = dabs(mode - pmode(id,j))
 
@@ -2908,17 +2576,16 @@ c                                 in the solution model
 
       end
 
-      subroutine x2ther (x)
+      subroutine x2ther
 c-----------------------------------------------------------------------
-c a to map the MC search coordinates into thermodynamic arrays
+c a to map the untransformed inversion paprameters (xinv) to thermodynamic
+c parameters
 c-----------------------------------------------------------------------
       implicit none
 
       include 'perplex_parameters.h'
 
       integer i, j, k, n, id, jd, ids, jt
-
-      double precision x(*)
 
       character name*14
 c-----------------------------------------------------------------------
@@ -2934,24 +2601,24 @@ c                                 for each coefficient
             ids = mcpid(i,j)
 
             if (ids.le.3) then
-               mdqf(jd,ids) = x(n)
-               if (ids.eq.1.and.qdef(jd)) mdqf(jd,1) = x(1) + 1e6
+               mdqf(jd,ids) = xinv(n)
+               if (ids.eq.1.and.qdef(jd)) mdqf(jd,1) = xinv(1) + 1e6
             else if (ids.eq.4) then
 c                                 K - modified compound data directly
-               thermo(16,id) = x(n)
+               thermo(16,id) = xinv(n)
             else if (ids.eq.5) then
 c                                 K' - modified compound data directly
-               thermo(18,id) = x(n)
-               if (lopt(4)) thermo(21,id) = abs(x(n))
+               thermo(18,id) = xinv(n)
+               if (lopt(4)) thermo(21,id) = abs(xinv(n))
             else if (ids.eq.6) then
 c                                 V0 - modified compound data directly
-               thermo(3,id) = x(n)
+               thermo(3,id) = xinv(n)
             else if (ids.eq.7) then
 c                                 Tc - modify compound data directly
-               therlm(1,1,id) = x(n)
+               therlm(1,1,id) = xinv(n)
             else if (ids.eq.8) then
 c                                 B - modify compound data directly
-               therlm(2,1,id) = x(n)
+               therlm(2,1,id) = xinv(n)
             end if
 
          end do
@@ -2977,14 +2644,14 @@ c                                 for each coefficient
                   if (extyp(ids).eq.1) then
 c                                 for rk coefficients, funny handling of wP
                      if (k.lt.3) then
-                        wkl(k,j,jt,ids) = x(n)
+                        wkl(k,j,jt,ids) = xinv(n)
                      else
-                        wkl(6,j,jt,ids) = x(n)
+                        wkl(6,j,jt,ids) = xinv(n)
                      end if
 
                   else if (extyp(ids).eq.0) then
 c                                 for margules coefficients
-                     wgl(mccoid(i,j,k),jt,ids) = x(n)
+                     wgl(mccoid(i,j,k),jt,ids) = xinv(n)
 
                   else
 
@@ -3008,7 +2675,7 @@ c                                 for each coefficient
 
                   n = n + 1
 
-                  dqfg(mccoid(i,j,k),jt,ids) = x(n)
+                  dqfg(mccoid(i,j,k),jt,ids) = xinv(n)
 c                                 if _q make, decrement the enthalpic
 c                                 term, on input this should checked,
 c                                 currently it's just assumed internal
@@ -3066,17 +2733,20 @@ c-----------------------------------------------------------------------
             return
          end if
       end do
+c                                 replicate obj eval counter to icount, but
+c                                 passed via common
+      objct = objct + 1                      
 
       neg = nunc(2)
+c                                 untransform the nelder-mead variables
+      call trnsxy (x)
 
       if (invxpt) then
 c                                 map the search coordinates to thermodynamic
 c                                 parameters
-         call x2ther (x)
+         call x2ther
 
       else
-c                                 untransform the nelder-mead variables
-         call trnsxy (x)
 c                                 set the potentials
          do i = 1, ipot
             v(i) = xinv(i)
@@ -3086,6 +2756,12 @@ c KA hack, moves mcsetb below
 c        pdqf = x(nparm) * 8d4
 
       end if
+c                                 initalize missng here, to make the no_missing requirement
+c                                 apply over all observations
+      missng = .false.
+c                                 missng is only evaluated during post processing, use
+c                                 xptmis on the fly
+      if (.not.fprint) xptmis = .false.
 
       obj = 0d0
 c                                 loop through observations
@@ -3146,7 +2822,7 @@ c                                 within p, t uncertainty range
                end if
             end do
          end if
-
+ 
          end if
 
          scores(id) = value
@@ -3154,16 +2830,15 @@ c                                 within p, t uncertainty range
          obj = obj + value*xptpt(id,5)
 
       end do
-c                                 normalize misfit to per xpt
-      if (.not.grh) obj = obj / float(mxpt)
 
-c     write (*,'(a,1pg13.6,1x,i6)') 'obj, optct ',obj,optct
-
-c                                 convert rss to half the residual variance
+      if (invxpt.and..not.fprint)
+     *                write (*,'(a,a,1pg13.6,1x,i8,1x,i8,$)')
+     *                char(13),'obj, objct, optct ', obj,  objct, optct
+c                                 convert rss to half the residual variance ,advance='no'
       if (lsqchi.eq.3) then 
          rvar = 1d0
       else 
-         rvar = rss / float(mresid-nparm) / 2d0
+         rvar = rss / dble(mresid-nparm) / 2d0
       end if
 
       end
@@ -3180,7 +2855,7 @@ c-----------------------------------------------------------------------
       logical ok, imout(k5), imin(k5), used(k5), jmiss(k5), 
      *        ftbst, outnph(k5), jused(k5), skip, fit, tfit
 
-      character bdname(k5)*14
+      character bdname(k5)*14, vwm*3
 
       integer id, jd, ids, i, j, k, kct(k5), ksol(k5,k5), ibest, mpred,
      *        idextr(k5), jmin(k5), mextra, jdbest, kd, lu, kmin(k5), 
@@ -3513,21 +3188,22 @@ c                                  penalty is wextra * mass_fraction^2
       end do
 c                                 missing phase residual
       miss = wmiss * (1d0 - dble(mpred)/xptnph(id))
+
+      if (.not.fprint.and.mpred.lt.xptnph(id)) xptmis = .true.
 c                                 accumulate scores
       if (mpred.gt.0) then 
          xptscr = miss + extra + (comp + scmode)/mpred
       else
          xptscr = miss + extra
       end if
+c                                 normalize misfit to per xpt
+      if (.not.grh) xptscr = xptscr / dble(mxpt)
 
       if (nomiss.and.miss.gt.0d0) then
-
+c                                missng is set initialized in bstmod, so the criterion
+c                                applies over all observations 
          missng = .true.
          fit = .false.
-
-      else
-
-         missng = .false.
 
       end if
 c                                setting jfit here risks mistating whether the final
@@ -3539,9 +3215,15 @@ c                                fitting or not fitting the data.... needs to be
          jfit = 0
       end if
 
-      if ((.not.invxpt.and.fprint).or.invxpt) then
+c      if (fprint.or.id.eq.1.and..not.xptmis
+c     *          .or.id.eq.1.and..not.missng) then
+
+      if (fprint) then
 
          lu = 6
+
+         vwm = 'vol'
+         if (iopt(3).eq.1) vwm = ' wt'
 
          do l = 1, 2
 
@@ -3549,7 +3231,33 @@ c                                fitting or not fitting the data.... needs to be
 c                                 if no_miss is set reject incomplete predictions
             if (missng)  then 
 
-               write (lu,1130)
+               if (invxpt) then
+
+                  if (id.eq.1) write (lu,'(/)')
+
+                  nmiss = 0
+
+                  do j = 1, xptnph(id)
+
+                     if (jmiss(j)) then
+                        nmiss = nmiss + 1
+                        call getnam (bdname(nmiss),xptids(1,j))
+                     end if
+
+                  end do
+
+                  if (nmiss.gt.0) then
+                     write (lu,1133) xptnam(id)(1:nblen(xptnam(id))),
+     *                     (bdname(j)(1:nblen(bdname(j))), j = 1, nmiss)
+                  else
+                     write (lu,1132) xptnam(id)(1:nblen(xptnam(id)))
+                  end if
+
+               else
+
+                  write (lu,1130)
+
+               end if
 
                cycle
 
@@ -3573,6 +3281,13 @@ c                                 ------------------------------------
 
             end if
 
+            if (invxpt) then
+
+               write (lu,1091) xptnam(id)
+               write (lu,1092) (vname(j),xptpt(id,j), j = 1, ipot) 
+
+            end if 
+
             write (lu,1100) comp, extra, miss
             if (mcmode(id)) write (lu,1105) scmode
 
@@ -3588,9 +3303,13 @@ c                                 ld/jmin points to the phase in the observed as
 
                   kd = xptptr(id,ld)
 
-                  mode = props(1,jd)*props(16,jd)/psys(1)*1d2
+                  if (iopt(3).eq.0) then 
+                     mode = props(1,jd)*props(16,jd)/psys(1)*1d2
+                  else
+                     mode = props(16,jd)*props(17,jd)/psys(17)*1d2
+                  end if
 
-                  write (lu,1021) pname(jd), 
+                  write (lu,1021) pname(jd), vwm,
      *                             (cname(cmeas(k)), k = 1, meas)
 
                   if (jd.le.np) then 
@@ -3714,7 +3433,7 @@ c                                 end of mpred loop
             if (isat.gt.0) then
 
                write (lu,1160)
-               write (lu,1020) (cname(k), k = 1, lbulk)
+               write (lu,1020) vwm, (cname(k), k = 1, lbulk)
 c                                 take care of composants with amt > 0
                do j = 1, istsat
 
@@ -3756,7 +3475,7 @@ c                                 next composants with amt < 0
             if (mextra.gt.0) then 
 c                                 phases predicted but not observed
                write (lu,1040)
-               write (lu,1020) (cname(k), k = 1, lbulk)
+               write (lu,1020) vwm,(cname(k), k = 1, lbulk)
 
                do j = 1, mextra
 
@@ -3783,12 +3502,13 @@ c                                 phases observed but not predicted
 
                if (jmiss(j)) then
                   nmiss = nmiss + 1
-                  call getnam(bdname(nmiss),xptids(1,j))
+                  call getnam (bdname(nmiss),xptids(1,j))
                end if
 
             end do
 
-            if (nmiss.gt.0) write (lu,1060) (bdname(j), j = 1, nmiss)
+            if (nmiss.gt.0) write (lu,1060)
+     *                     (bdname(j)(1:nblen(bdname(j))), j = 1, nmiss)
 
 c                                 complete bulks and chemical potentials
             write (lu,1080) (cname(j), j = 1, lbulk)
@@ -3821,12 +3541,12 @@ c                                 jd/kmin points to the phase in the predicted a
 
             if (nmcov.and.covar(1).ne.0d0) then
 c                                 write covariance/correlation matrix
-               write (lu,1180) (vnm(j), j = 1, nparm)
+               write (lu,1180) (parnm(j), j = 1, nparm)
 
                k = 0
 
                do j = 1, nparm
-                  write (lu,1190) vnm(j),covar(k+1:k+nparm)
+                  write (lu,1190) parnm(j),covar(k+1:k+nparm)
                   k = k + nparm
                end do
 
@@ -3846,18 +3566,16 @@ c                                 end double unit print loop
 
       end if
 
-c                       write (*,'(a,1pg13.6,1x,i6),a,$)')
-c     *         'Misfit: ', miss + extra + comp + scmode, optct, char(13)
-c     if (.not.fprint)  write (*,'(a,1pg13.6,1x,i6)')
-c    *         'Misfit: ', xptscr, optct
+      if (.not.invxpt.and..not.fprint) write (*,'(a,a,1pg13.6,1x,i8,$)')
+     *                               char(13), 'Misfit: ', xptscr, optct
 
 
 1000  format (/,'The following observed phases are predicted:*')
 1010  format (/,'**mole fractions')
 1011  format (/,'*mole fractions relative to measured components, compl'
      *         ,'ete compositions below')  
-1020  format (t16,'vol %',t26,*(a,5x))
-1021  format (/,a,t16,'vol %',t26,*(a,5x))
+1020  format (t16,a3,' %',t26,*(a,5x))
+1021  format (/,a,t16,a3,' %',t26,*(a,5x))
 1025  format (2x,a,t24,1pg13.6e2,2x,a)
 1030  format (2x,a,t14,f7.3,3x,*(f8.6,2x))
 1031  format (2x,a,t14,1pg8.1e1)
@@ -3867,7 +3585,7 @@ c    *         'Misfit: ', xptscr, optct
 1040  format (/,'The following predicted phases** are not observed:',/)
 1045  format (2x,a,13x,*(f7.3,1x))
 1050  format (a,t14,f7.3,1x,*(2x,f8.6))
-1060  format (/,'The following observed phases are not predicted:',//,
+1060  format (/,'The following observed phases are not predicted: ',//,
      *           10(2x,a))
 1080  format (/,'Complete compositions** and chemical potent'
      *         ,'ials (J/mol)',//,t13,*(3x,a,2x))
@@ -3879,6 +3597,8 @@ c    *         'Misfit: ', xptscr, optct
 *1080  format (/,5x,'       Effective Bulk*      ',
 *     *            '  Chemical Potentials (J/mol)')
 1090  format (a5,10x,f8.3,20x,g13.6)
+1091  format (/,'Experiment: ',a,/)
+1092  format (t5,a,' = ',1pg13.6e1)
 1100  format (/,'Components of the Misfit Score',//,5x,
      *          'Predicted compositions',t34,1pg13.6e1,/,5x,
      *          'Extraneous predicted phases:',t34,1pg13.6e1,/,5x,
@@ -3886,8 +3606,15 @@ c    *         'Misfit: ', xptscr, optct
 1105  format (5x,'Predicted modes:',t34,1pg13.6e1,/)
 1130  format (/,'Converged but because the predicted assemblage was in',
      *          'complete the model will not',/,'be counted. To includ',
-     *          'e incomplete predictions set no_miss to miss_ok',//,
-     *          80('-'))
+     *          'e incomplete predictions set no_missing_phases to F.',
+     *          //,80('-'))
+1131  format (/,'Converged but because one or more observed phases was',
+     *          'not predicted the result',/,'will be rejected. To inc',
+     *      'lude incomplete predictions set no_missing_phases to F.',/)
+1132  format ('In experiment: ',a,' all phases were predicted')
+1133  format ('In experiment: ',a,' the following phases were not pred',
+     *        'icted:',*(1x,a))
+1134  format (80('-'))
 1150  format (/,'This model fits all data within observational',
      *          ' uncertainty')
 1151  format (/,'This model DOES NOT fit all data within observational',
@@ -3909,17 +3636,16 @@ c    *         'Misfit: ', xptscr, optct
 1220  format (/,'**warning ver504** covariance matrix calculation fai',
      *       'led, increase expansion_criterion',/,'or set print_leve',
      *       'l > 0 for additional diagnostic information')
-
       end
 
       subroutine savbst (objf,bstlik,bstlx,ppb,x0inv,bstlx0,
-     *                   bstbx0,bstbay,bstbx, n,i,ibest,jbest,igood)
+     *                   bstbx0,bstbay,bstbx,i,ibest,jbest,igood)
 c----------------------------------------------------------------------
       implicit none
 
       include 'perplex_parameters.h'
 
-      integer i, n, m, j, igood, ibest, jbest
+      integer i, m, j, igood, ibest, jbest
 
       double precision objf, bstlik, ppb, x0inv(*), bstlx0(*), pre,
      *                 bstbx0(*), bstbx(*), bstbay, bstlx(*), fac
@@ -3935,7 +3661,7 @@ c                                 multiplier on (res/range)
       if (ptonly) then 
          m = 2
       else
-         m = n
+         m = nparm
       end if
 c                                 center "bayesian" score in interval
       do j = 1, m
@@ -3961,8 +3687,8 @@ c                                 for wChi only
          jbest = i
          bayfit = jfit
          bstbay = bay
-         bstbx(1:n) = xinv(1:n)
-         bstbx0(1:n) = x0inv(1:n)
+         bstbx(1:nparm) = xinv(1:nparm)
+         bstbx0(1:nparm) = x0inv(1:nparm)
          bstbco = covar
 
       end if 
@@ -3972,8 +3698,8 @@ c                                 save min misfit result
          ibest = i
          likfit = jfit
          bstlik = objf
-         bstlx(1:n) = xinv(1:n)
-         bstlx0(1:n) = x0inv(1:n)
+         bstlx(1:nparm) = xinv(1:nparm)
+         bstlx0(1:nparm) = x0inv(1:nparm)
          bstlco = covar
 
       end if
@@ -3981,7 +3707,7 @@ c                                 save min misfit result
       end
 
       subroutine prtsum (objf,bstlik,ppb,x0inv,
-     *                   bstbay,n,ibest,jbest,igood,jcount,
+     *                   bstbay,ibest,jbest,igood,jcount,
      *                   icount,strg1)
 c----------------------------------------------------------------------
 c print simple summary of converged model to: console and *.out
@@ -3995,60 +3721,81 @@ c----------------------------------------------------------------------
 
       character strg1*(*), text1*100
 
-      integer n, j, igood, ibest, jbest, lu, nblen, jcount, icount
+      integer j, igood, ibest, jbest, lu, nblen, jcount, icount
 
-      double precision objf, ppb, x0inv(*), ox(l12), bstbay, bstlik
+      double precision objf, ppb, x0inv(*), bstbay, bstlik
 
       external nblen
 c----------------------------------------------------------------------
 c                                 write notice and stats to console
-            lu = 6
+      lu = 6
 
-            ox(1:n) = xinv(1:n)
+      do j = 1, 2
+c                                 loop to write to console, and *.out 
+         write (lu,'(2(/,80(''-'')))')
 
-            do j = 1, 2
-c                                 loop to write to console, and *.out
-               write (lu,'(80(''-''))')
-               write (text1,'(a,a,i4,a)') strg1(1:nblen(strg1)),',',
+         if (missng.and.nomiss) then
+
+            write (text1,'(a,a)') strg1(1:nblen(strg1)),
+     *         ', but the result will be rejected because it does not'
+
+            call deblnk (text1)
+            write (lu,'(a)') text1(1:nblen(text1))
+
+            write (lu,1060) igood
+
+         else
+
+            write (text1,'(a,a,i4,a)') strg1(1:nblen(strg1)),',',
      *                                    igood,' successes so far.'
-               call deblnk (text1)
-               write (lu,'(a)') text1(1:nblen(text1))
+            call deblnk (text1)
+            write (lu,'(a)') text1(1:nblen(text1))
 
-               if (iquad.gt.0.and.jcount.gt.0) then
-                  write (text1,1110) icount, jcount
-               else
-                  write (text1,1100) icount
-               end if 
+         end if
 
-               call deblnk (text1)
-               write (lu,'(/,a)') text1(1:nblen(text1))
+         if (.not.(missng.and.nomiss)) then 
+            if (iquad.gt.0.and.jcount.gt.0) then
+               write (text1,1110) icount, jcount
+            else
+               write (text1,1100) icount
+            end if 
 
-               write (lu,1120) objf
+            call deblnk (text1)
+            write (lu,'(/,a)') text1(1:nblen(text1))
 
-               write (text1,1125) bstlik, ibest
-               call deblnk (text1)
-               write (lu,'(a)') text1(1:nblen(text1))
+            write (lu,1120) objf
 
-               write (lu,1130) ppb, bay
-               write (text1,1140) bstbay, jbest
-               call deblnk (text1)
-               write (lu,'(a,/)') text1(1:nblen(text1))
+            write (text1,1125) bstlik, ibest
+            call deblnk (text1)
+            write (lu,'(a)') text1(1:nblen(text1))
 
-               write (lu,1010) vnm(1:n)
-               write (lu,1020) x0inv(1:n)
-               write (lu,1030) ox(1:n)
+            write (lu,1130) ppb, bay
+            write (text1,1140) bstbay, jbest
+            call deblnk (text1)
+            write (lu,'(a,/)') text1(1:nblen(text1))
 
-               lu = n6
+         else 
 
-             end do
-c                                 reset x, just in case
-      xinv(1:n) = ox(1:n)
+            write (lu,'(/)')
+   
+         end if
+
+         write (lu,1010) parnm(1:nparm)
+         write (lu,1020) x0inv(1:nparm)
+         write (lu,1030) xinv(1:nparm)
+
+         lu = n6
+
+      end do
 
 1000  format (a,1x,*(1pg13.6,1x),a)
 1010  format (20x,*(4x,a8,2x))
 1020  format ('Initial coordinates: ',*(1pg13.6,1x))
 1030  format ('Final coordinates:   ',*(1pg13.6,1x))
 1050  format (/,'Number of function evaluations: ',i5,', igood = ',i3,/)
+1060  format ('predict all observed phases (summary below). To use ',
+     *        'such results set no_missing_phases to F. ',//,
+     *        'Successes so far: ',i4)
 1090  format ('Try ',i5,', successes so far = ',i5)
 1100  format ('Misfit function evaluations this try => ',i5)
 1110  format ('Misfit function evaluations this try => ',i5,
@@ -4677,6 +4424,9 @@ c----------------------------------------------------------------------
       integer jend
       common/ cxt23 /jend(h9,m14+2)
 
+      character fname*10, aname*6, lname*22
+      common/ csta7 /fname(h9),aname(h9),lname(h9)
+
       character tname*10
       logical refine, lresub
       common/ cxt26 /refine,lresub,tname
@@ -4742,7 +4492,6 @@ c                                 starting a new DQF
 c                                 count the coefficient
             mccoef(mcsol,mctrm(mcsol)) = 
      *                   mccoef(mcsol,mctrm(mcsol)) + 1
-
 c                                 read the parameter index
             read (strg1,*) 
      *           mccoid(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol)))
@@ -4752,6 +4501,10 @@ c                                 read the parameter range
             read (strg1,*)
      *           sprng(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol)),1),
      *           sprng(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol)),2)
+c                                 name and count parameter
+            call parnam(3,aname(id),names(-jd),
+     *           mccoid(mcsol,mctrm(mcsol),mccoef(mcsol,mctrm(mcsol))),
+     *           0)
 
           end do
 c                                 start a new term or exit
@@ -4791,7 +4544,6 @@ c----------------------------------------------------------------------
       integer ltyp,lct,lmda,idis
       common/ cst204 /ltyp(k10),lct(k10),lmda(k10),idis(k10)
 c----------------------------------------------------------------------
-
       mccpd = mccpd + 1
       mcid(mccpd) = -id
       mcpct(mccpd) = 0
@@ -4844,6 +4596,8 @@ c                                 read free parameters for compounds
      *                         tname(1:nblen(tname)) // ': "' //
      *                         val(1:nblen(val)) // '"')
          end if
+c                                 count and name the parameter:
+         call parnam (2,names(-id),val,0,0)
 c                                 read parameter range and grid search count
          call redcd1 (n8,ier,key,val,nval1,nval2,nval3,strg,strg1)
 
@@ -4863,9 +4617,78 @@ c                                 read parameter range and grid search count
 1010  format (/,a,1x,a)
 1020  format (/,a,1x,'has ',a,' magnetic transitions')
 
+      end
+
+      subroutine parnam (ict, name1, name2, ind, ind1)
+c----------------------------------------------------------------------
+c fit parameter names into 8 vnm array 
+c----------------------------------------------------------------------
+      implicit none
+
+      include 'perplex_parameters.h'
+
+      integer ict, lnam, lpar, lnum, ind, ind1, nblen
+
+      character*(*) name1, name2, anum*2
+
+      external nblen
+c----------------------------------------------------------------------
+      nparm = nparm + 1
+
+      if (ict.eq.2) then
+c                                 compound
+         lnam = nblen(name1)
+         lpar = nblen(name2)
+         if (lnam+lpar.gt.7) then
+            if (lpar.gt.1) lpar = 2
+            lnam = 7 - lpar
+         end if
+
+         parnm(nparm) = name1(1:lnam) // '_' // name2(1:lpar)
+
+      else if (ict.eq.3) then
+c                                 internal dqf:
+c                                 abbreviated solution name
+         lnam = nblen(name1)
+c                                 abbreviated endmember name
+c                                 drop the _q
+         lpar = nblen(name2) - 2
+
+         if (lnam+lpar.gt.5) then
+            if (lpar.gt.1) lpar = 2
+            lnam = 5 - lpar
+         end if
+
+         parnm(nparm) = name1(1:lnam) // '_' // name2(1:lpar)
+     *                  // '_' // char(ichar('a') + ind - 1)
+
+      else if (ict.eq.4) then
+c                                 excess term:
+c                                 abbreviated solution name
+         lnam = nblen(name1)
+
+         if (ind.gt.9) then
+            lnum = 2
+            lnam = 1
+         else 
+            lnum = 1
+            lnam = 2
+         end if
+
+         read (ind,'(a)') anum
+
+         parnm(nparm) = name1(1:lnam) // '_' // name2 // anum(1:lnum)
+     *                  // '_' // char(ichar('a') + ind1 - 1)
+
+      else
+
+         call errdbg ('case not handled in parnam')
+
+      end if
+
       end 
 
-      subroutine parmct (n6out,lun)
+      subroutine parmct
 c----------------------------------------------------------------------
 c count the parameters and echo them if requested
 c----------------------------------------------------------------------
@@ -4873,9 +4696,7 @@ c----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      logical n6out
-
-      integer i, j, k, id, jd, nblen, lun
+      integer i, j, k, l, id, jd, nblen, lun
 
       character key*22, val*3, strg*40
 
@@ -4891,17 +4712,31 @@ c----------------------------------------------------------------------
       character chars*1, card*400
       common/ cst51 /length,com,chars(400),card
 c----------------------------------------------------------------------
-      if (n6out) write(lun,*) 'Inverted parameters:'
+      do l = 1, 2
 
-      nparm = 0 
+         if (l.eq.1) then
+
+            lun = 6
+
+         else
+
+            lun = n6
+
+         end if
+
+         if (mcfrst)
+     *         write (lun,'(/,80("-"),//,a,/)') 'Inversion parameters:'
+
+         nparm = 0 
 c                                 first for endmembers
-      do i = 1, mccpd
-
-         if (n6out) then
+         do i = 1, mccpd
 c                                 echo parameters to output
             id = mcid(i)
+
             do j = 1, mcpct(i)
+
                k = mcpid(i,j)
+
                if (k .eq. 1) then
                   key = 'delta-G'
                else if (k .eq. 2) then
@@ -4921,48 +4756,50 @@ c                                 echo parameters to output
                else
                   call errdbg('**internal error** MCXPT encoding')
                end if
+
+               if (.not.mcfrst) cycle
+
                if (random(1).lt.2) then
-                  write(lun,1050) nparm+j,names(id),key(1:nblen(key)),
-     *               cprng(i,j,1), cprng(i,j,2)
+                  write(lun,1040) nparm+j,names(id),key(1:nblen(key)),
+     *               cprng(i,j,1), cprng(i,j,2), parnm(nparm+j)
                else
                   write(lun,1050) nparm+j,names(id),key(1:nblen(key)),
-     *               cprng(i,j,1), cprng(i,j,2), int(cprng(i,j,3))
+     *               cprng(i,j,1), cprng(i,j,2), int(cprng(i,j,3)),
+     *               parnm(nparm+j)
                end if
+
             end do
-            
-         end if
 c                                 not so hard to count
-         nparm = nparm + mcpct(i)
+            nparm = nparm + mcpct(i)
 
-      end do
+         end do
 c                                 solution parameter groups:
-      do i = 1, mcsol
+         do i = 1, mcsol
 
-         id = mcids(i)
+            id = mcids(i)
 
-         if (mcspid(i).eq.1) then
+            if (mcspid(i).eq.1) then
 c                                 excess term group
-            if (extyp(id).eq. 0) then
-               val = 'W'
-            else if (extyp(id).eq. 1) then
-               val = 'Wk'
-            else if (extyp(id).eq. 2) then
-               call errdbg('**internal error** no van Laar solns yet')
-               val = 'WV'
-            else
-               call errdbg('**internal error** MCXPT extyp(.) invalid')
-            end if
+               if (extyp(id).eq. 0) then
+                  val = 'W'
+               else if (extyp(id).eq. 1) then
+                  val = 'Wk'
+               else if (extyp(id).eq. 2) then
+                  call errdbg('no van Laar solns yet')
+                  val = 'WV'
+               else
+                  call errdbg('MCXPT extyp(.) invalid')
+               end if
 
-            do j = 1, mctrm(i) 
-c                                 grunt work to count and name the term
-               if (n6out) then
-c                                 echo parameters to output
+               do j = 1, mctrm(i) 
+c                                 count and name the term
                   if (extyp(id).eq.1) then
 c                                 Redlich-Kister names always pairwise
                      k = jend(id,2+1)
                      strg = names(k)(1:nblen(names(k))) //
      *                     ' '// names(jend(id,2+2))
-                     else if (extyp(id).eq.0) then
+
+                  else if (extyp(id).eq.0) then
 c                                 Margules names depend on order of solution
                      strg = ' '
 
@@ -4973,80 +4810,82 @@ c                                 Margules names depend on order of solution
 
                      strg = strg(2:)
 
-                  else if (extyp(id).eq. 2) then
-
-                     call errdbg ('no counting for van laar')
-
                   end if
 
-                  do k = 1, mccoef(i,j)
+                  if (mcfrst) then 
+
+                     do k = 1, mccoef(i,j)
 c                                 which parameters are getting varied?
-                     if (random(1).lt.2) then
-                        write(lun,1060) nparm+k, fname(id),
-     *                     val(1:nblen(val)), strg(1:nblen(strg)), j,
-     *                     mccoid(i,j,k),
-     *                     sprng(i,j,k,1), sprng(i,j,k,2)
-                     else
-                        write(lun,1060) nparm+k, fname(id),
-     *                     val(1:nblen(val)), strg(1:nblen(strg)), j,
-     *                     mccoid(i,j,k),
-     *                     sprng(i,j,k,1), sprng(i,j,k,2),
-     *                     int(sprng(i,j,k,3))
-                     end if
+                        if (random(1).lt.2) then
+                           write(lun,1090) nparm+k, fname(id),
+     *                        val(1:nblen(val)), strg(1:nblen(strg)), j,
+     *                        mccoid(i,j,k), sprng(i,j,k,1), 
+     *                        sprng(i,j,k,2), parnm(nparm+k)
+                        else
+                           write(lun,1060) nparm+k, fname(id),
+     *                        val(1:nblen(val)), strg(1:nblen(strg)), j,
+     *                        mccoid(i,j,k),
+     *                        sprng(i,j,k,1), sprng(i,j,k,2),
+     *                        int(sprng(i,j,k,3)), parnm(nparm+k)
+                        end if
 
-                  end do
+                     end do
+                  end if 
 
-               end if
+                  nparm = nparm +  mccoef(i,j)
 
-               nparm = nparm +  mccoef(i,j)
+               end do
 
-            end do
+            else if (mcspid(i).eq.2) then
 
-         else if (mcspid(i).eq.2) then
-
-            do j = 1, mctrm(i)
-c                                 grunt work to count and name the term
-               if (n6out) then
-
-                  jd = jend(id,2+mcj(i,j))
+               do j = 1, mctrm(i)
+c                                 count and name the term
+                  jd = jend(id,2+jndq(mcj(i,j),id))
 
                   strg = 'DQF('//names(jd)(1:nblen(names(jd)))//')'
 
-                  do k = 1, mccoef(i,j)
+                  if (mcfrst) then
+
+                     do k = 1, mccoef(i,j)
 c                                 which parameters are getting varied?
-                     if (random(1).lt.2) then
-                        write(lun,1070) nparm+k, fname(id),
-     *                     strg(1:nblen(strg)), j,
-     *                     mccoid(i,j,k),
-     *                     sprng(i,j,k,1), sprng(i,j,k,2)
-                     else
-                        write(lun,1070) nparm+k, fname(id),
-     *                     strg(1:nblen(strg)), j,
-     *                     mccoid(i,j,k),
-     *                     sprng(i,j,k,1), sprng(i,j,k,2),
-     *                     int(sprng(i,j,k,3))
-                     end if
-c                                 end optional print loop
-                  end do
+                        if (random(1).lt.2) then
+                           write(lun,1080) nparm+k, fname(id),
+     *                        strg(1:nblen(strg)), j,  mccoid(i,j,k), 
+     *                        sprng(i,j,k,1), sprng(i,j,k,2), 
+     *                        parnm(nparm+k)
+                        else
+                           write(lun,1070) nparm+k, fname(id),
+     *                        strg(1:nblen(strg)), j, mccoid(i,j,k),
+     *                        sprng(i,j,k,1), sprng(i,j,k,2),
+     *                        int(sprng(i,j,k,3)), parnm(nparm+k)
+                        end if
+c                                 end print loop
+                     end do
 
-               end if
+                  end if
 
-               nparm = nparm +  mccoef(i,j)
+                  nparm = nparm +  mccoef(i,j)
 
-            end do
+               end do
 
-         end if
+            end if
+
+         end do
+
+         write (lun,'(/,80("-"))')
+
+         if (.not.mcfrst) exit
 
       end do
 
-      if (n6out) write (lun,'(80(''-''))')
-
-      if (nparm.eq.0) call errdbg ('no free parameters! no free lunch!')
-
-1050  format (i2,2(1x,a),2(1x,1pg12.5),1x,i3)
+1040  format (i2,2(1x,a),2(1x,1pg12.5),1x,' abbreviation => ',a)
+1050  format (i2,2(1x,a),2(1x,1pg12.5),1x,i3,' abbreviation => ',a)
 1060  format (i2,1x,a,1x,a,1h(,a,1h),i2,' parameter',i2,2(1x,1pg12.5),
-     *        1x,i3)
+     *        1x,i3,' abbreviation => ',a)
 1070  format (i2,1x,a,1x,a,i2,' parameter',i2,2(1x,1pg12.5),
-     *        1x,i3)
-
+     *        1x,i3,' abbreviation => ',a)
+1080  format (i2,1x,a,1x,a,i2,' parameter',i2,2(1x,1pg12.5),
+     *        1x,' abbreviation => ',a)
+1090  format (i2,1x,a,1x,a,1h(,a,1h),i2,' parameter',i2,2(1x,1pg12.5),
+     *        1x,' abbreviation => ',a)
       end

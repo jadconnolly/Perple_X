@@ -1,15 +1,32 @@
 #
-# makefile for Perple_X 6.9.2+
+# makefile for Perple_X 7.3.4+
 #
-# To compile the Perple_X programs with this file first edit the compiler
-# variables so that they are consistent with the fortran installation on 
-# your system. Then type the command
+# This makefile is used by the GitHub Actions workflows CI.yml and
+# release_all.yml to compile Perple_X on Linux, macOS and Windows.
+# Both workflows invoke make from the repository root as follows:
 #
-#                             make -f makefile
+# Continuous integration (CI.yml):
 #
-# where makefile is the name of this file, e.g., LINUX_makefile.
+#   Linux/macOS:
+#     make -C src -f makefile
+#   Windows:
+#     make -C src -f makefile EXT=.exe
 #
-# JADC, April 14, 2021    
+# CI shared libraries:
+#
+#   make -C src -f makefile FLINK='-shared' FFLAGS='-fPIC -O3' EXT=<ext>
+#   where <ext> is .so (Linux), .dylib (macOS) or .dll (Windows).
+#
+# Release binaries (release_all.yml):
+#
+#   Linux/macOS:
+#     make -C src -f makefile STATIC=1 FC=gfortran
+#   Windows:
+#     make -C src -f makefile EXT=.exe STATIC=1 FC=gfortran
+#
+# Changes to this makefile may therefore affect both automated testing
+# and the generation of platform-specific release binaries. Note that
+# FFLAGS and FLINK are overridden by the CI shared-library builds.
 # 
 ##################### COMPILER VARIABLES ####################################  
 #                   
@@ -87,7 +104,7 @@ FLINK_POST += $(LDFLAGS_RUNTIME_POST)
 MYOBJ = actcor build fluids ctransf frendly meemum convex pstable pspts psvdraw pssect pt2curv vertex werami mc_fit
 all: $(MYOBJ)
 
-LIBRARY = pscom.o pslib.o rlib.o tlib.o flib.o olib.o resub.o minime_blas.o blas2lib.o mlib.o
+LIBRARY = pscom.o pslib.o rlib.o tlib.o flib.o olib.o resub.o minime_blas.o blas2lib.o 
 
 LIBRARY_PS = cont_lib.o pscom.o pslib.o flib.o tlib.o
 
@@ -119,11 +136,11 @@ tests-harder: vertex pssect
 	   (cd $$d ; . run) \
 	done
 
-###################### TARGETS FOR 692+ PROGRAMS ######################### 
+###################### TARGETS FOR 734+ PROGRAMS ######################### 
 #
 #
-mc_fit: mc_fit.o $(LIBRARY)
-	$(COMP77) $(FFLAGS) $(FLINK_PRE) $@.o $(LIBRARY) -o $@$(EXT) $(FLINK_POST)
+mc_fit: mc_fit.o mlib.o $(LIBRARY)
+	$(COMP77) $(FFLAGS) $(FLINK_PRE) $@.o mlib.o $(LIBRARY) -o $@$(EXT) $(FLINK_POST)
 
 unsplt: unsplt.o $(LIBRARY)
 	$(COMP77) $(FFLAGS) $(FLINK_PRE) $@.o $(LIBRARY) -o $@$(EXT) $(FLINK_POST)
@@ -178,7 +195,6 @@ stx_2_ver: stx_2_ver.o $(LIBRARY)
 
 frendly: frendly.o $(LIBRARY)
 	$(COMP77) $(FFLAGS) $(FLINK_PRE) $@.o $(LIBRARY) -o $@$(EXT) $(FLINK_POST)
-
 
 #################################################################################
 # Explicitly make objects to override the default compiler choice implemented

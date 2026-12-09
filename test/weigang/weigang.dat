@@ -95,7 +95,7 @@ end excluded phase list
 
 
 begin solution phase list
-A-phase
+A-phase(F)
 Atg(PN)
 Cpx(HGP)
 cAmph(G)
@@ -107,7 +107,7 @@ oCcM(EF)
 Opx(HGP)
 Po(HP)
 Sp(HGP)
-T
+T(F)
 end solution phase list
 
    60000.0        1273.15        0.00000        0.00000        0.00000     max p, t, xco2, mu_1, mu_2

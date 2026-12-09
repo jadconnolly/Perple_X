@@ -1202,12 +1202,44 @@ c                                lagged speciation (1:nsa), ionic strength (na1)
 c                                molality (na2), solvent mass (na3), err_log_kw (na4)
 c                                pH, Delta_pH, solute molality, epsilon (nat)
                do k = 1, nat
-                  ncaq(i,k) = ncaq(i,k) + xx*caq(jd,k)
+c                                code corrected 7.3.4, previously for idsol > 1
+c                                the average total molality of the pseudocompounds
+c                                was used to convert the averaged molalities to
+c                                averaged mole fractions.
+                  if (idsol(i).gt.1.and.k.gt.ns.and.k.lt.na1) then
+c                                average solute mole fractions
+                     ncaq(i,k) = ncaq(i,k)
+     *                          + xx*caq(jd,k)/caq(jd,na2)
+
+                  else if (idsol(i).gt.1.and.k.eq.na2) then
+c                                average reciprocal total molality
+                     ncaq(i,k) = ncaq(i,k) + xx/caq(jd,k)
+
+                  else
+c                                single pseudocompound (idsol = 1) or just averaging
+c                                special props (idsol >=1). for special props (e.g. pH) 
+c                                with idsol > 1 these averages are approximations.
+                     ncaq(i,k) = ncaq(i,k) + xx*caq(jd,k)
+
+                  end if
+
                end do
 
             end if
 
          end do
+
+         if (idsol(i).gt.1.and.lopt(32).and.ksmod(ids).eq.39) then
+c                                recover total molality, 7.3.4+
+            ncaq(i,na2) = 1d0/ncaq(i,na2)
+c                                convert solute mole fractions to molalities
+            do k = ns+1, na1-1
+               ncaq(i,k) = ncaq(i,k)*ncaq(i,na2)
+            end do
+c                                total solute molality
+            ncaq(i,na3+4) = sum(ncaq(i,ns+1:na1-1))
+
+         end if
 
       end do
 c                                 make a list of solutions as ordered 
