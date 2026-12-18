@@ -201,9 +201,6 @@ c---------------------------------------------------------------------
       integer iam
       common/ cst4 /iam
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       save kt,trv,iwarn,oldid
       data kt,trv,iwarn,oldid/0d0,1673.15d0,0,0/
 c---------------------------------------------------------------------
@@ -698,9 +695,6 @@ c---------------------------------------------------------------------
       double precision delta
       common/ cst325 /delta(11)
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       integer iam
       common/ cst4 /iam
 
@@ -902,6 +896,16 @@ c                               and just mobile components
       do i = 1, jmct
          vnumu(i,id) = comp(ic(i+jprct))
       end do
+
+      if (dsscan) then
+c                               scan for possible dispropotionation
+         do i = 1, icp
+            if (cp(i,id).gt.0d0) dpos(i) = .true.
+            if (cp(i,id).lt.0d0) dneg(i) = .true.
+            if (dpos(i).and.dneg(i)) dispro(i) = .true.
+         end do
+
+      end if
 
       if (lmake) return
 c                               if aqueous solute species store name and
@@ -1694,9 +1698,6 @@ c-----------------------------------------------------------------------
       integer iind, idep
       double precision c0,c1,c2,c3,c4,c5
       common/ cst316 /c0,c1,c2,c3,c4,c5,iind,idep
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 c----------------------------------------------------------------------
       if (ind.eq.iind.and.idep.ne.0) then
          var = v(iind)
@@ -1726,9 +1727,6 @@ c-----------------------------------------------------------------------
 
       double precision v,tr,pr,r,ps
       common/ cst5  /v(l2),tr,pr,r,ps
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 c----------------------------------------------------------------------
       do i = 1, jmct
 
@@ -1783,9 +1781,6 @@ c----------------------------------------------------------------------
       integer iind, idep
       double precision c0,c1,c2,c3,c4,c5
       common/ cst316 /c0,c1,c2,c3,c4,c5,iind,idep
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 c----------------------------------------------------------------------
       if (idep.ne.0) then
          var = v(iind)
@@ -2977,14 +2972,8 @@ c-----------------------------------------------------------------------
      *                 ltht0, dtht, dtht0, d2tht, d2tht0, g, g0, dg,
      *                 dg0, d2g, d2g0, dfc, d2fc, dft, d2ft, dft0, d2ft0
 
-      double precision smu
-      common/ cst323 /smu
-
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       save izap
       data izap /0/
@@ -3422,9 +3411,6 @@ c-----------------------------------------------------------------------
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       save izap
       data izap /0/
 c----------------------------------------------------------------------
@@ -3544,12 +3530,6 @@ c-----------------------------------------------------------------------
       double precision nr9, d2f, tht, tht0, etht, etht0, df1,
      *                 dtht, dtht0, d2tht, d2tht0,
      *                 dfc, d2fc, dfth, d2fth, dfth0, d2fth0
-
-      double precision smu
-      common/ cst323 /smu
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
@@ -3803,9 +3783,6 @@ c-----------------------------------------------------------------------
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       save jerk
       data jerk /0/
 c----------------------------------------------------------------------
@@ -3899,9 +3876,6 @@ c-----------------------------------------------------------------------
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       save jerk
       data jerk /0/
 c----------------------------------------------------------------------
@@ -3973,9 +3947,6 @@ c---------------------------------------------------------------------
       integer jsp, ksite, lpoly, ids
 
       double precision ycum, wt
-
-      integer ntot,npairs
-      common/ cst86 /ntot,npairs
 c----------------------------------------------------------------------
       ycum = 0d0
       jsp = ndim(ksite,lpoly,ids)
@@ -4435,9 +4406,6 @@ c                                 local input variables
       common/ cst108 /wg(m1,m3),wk(m16,m17,m18),iend(m4),
      *      isub(m1,m2),insp(m4),
      *      rkord(m1),iterm,iord,istot,jstot,kstot
-
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
 c----------------------------------------------------------------------
 
       jend = isimp(1)
@@ -4769,9 +4737,6 @@ c---------------------------------------------------------------------
      *      isub(m1,m2),insp(m4),
      *      rkord(m1),iterm,iord,istot,jstot,kstot
 
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
-
       integer nq,nn,ns
       common/ cxt337 /nq,nn,ns
 c----------------------------------------------------------------------
@@ -4905,9 +4870,6 @@ c---------------------------------------------------------------------
       character specie*4
       integer isp, ins
       common/ cxt33 /isp,ins(nsp),specie(nsp)
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 c----------------------------------------------------------------------
       jstot = 0
       ineg = 0
@@ -5295,9 +5257,6 @@ c---------------------------------------------------------------------
      *      isub(m1,m2),insp(m4),
      *      rkord(m1),iterm,iord,istot,jstot,kstot
 
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
-
       integer iddeps,norder,nr
       double precision depnu,denth
       common/ cst141 /depnu(j4,j3),denth(j3,3),iddeps(j4,j3),norder,
@@ -5645,9 +5604,6 @@ c---------------------------------------------------------------------
      *      isub(m1,m2),insp(m4),
      *      rkord(m1),iterm,iord,istot,jstot,kstot
 
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
-
       integer nq,nn,ns
       common/ cxt337 /nq,nn,ns
 c----------------------------------------------------------------------
@@ -5717,9 +5673,6 @@ c---------------------------------------------------------------------
       common/ cst108 /wg(m1,m3),wk(m16,m17,m18),iend(m4),
      *      isub(m1,m2),insp(m4),
      *      rkord(m1),iterm,iord,istot,jstot,kstot
-
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
 
       integer mdep,idep,jdep,ndph
       double precision nu,y2p
@@ -5819,9 +5772,6 @@ c-----------------------------------------------------------------------
       double precision gphase, gcpd
 
       external gphase, gcpd
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       double precision cp
       common/ cst12 /cp(k5,k10)
@@ -6316,9 +6266,6 @@ c----------------------------------------------------------------------
       integer i,j,k,ids
 
       character text*(*), text1*(*)
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c----------------------------------------------------------------------
       bad = .false.
 c                                 for each site
@@ -6449,9 +6396,6 @@ c----------------------------------------------------------------------
       double precision z,zt,dlnw,dlnz,y(*),n(m11)
 
       integer i,j,k,id
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 
       double precision v,tr,pr,r,ps
       common / cst5 /v(l2),tr,pr,r,ps
@@ -6538,9 +6482,6 @@ c----------------------------------------------------------------------
       double precision z,zt,dlnw,dlnz,y(*),n(m11)
 
       integer i,j,k,id
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 
       double precision v,tr,pr,r,ps
       common / cst5 /v(l2),tr,pr,r,ps
@@ -6946,15 +6887,7 @@ c---------------------------------------------------------------------
 
       double precision t, p, xco2, u1, u2, tr, pr, r, ps
       common/ cst5   /p,t,xco2,u1,u2,tr,pr,r,ps
-
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
 c                                 GLOBAL SOLUTION PARAMETERS:
-
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
-
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
 c                                 endmember pointers
@@ -8215,9 +8148,6 @@ c                                 working arrays
       double precision depnu,denth
       common/ cst141 /depnu(j4,j3),denth(j3,3),iddeps(j4,j3),norder,
      *                nr(j3)
-
-      logical pin
-      common/ cyt2 /pin(j3)
 c----------------------------------------------------------------------
 c                                 initialize
       g = 0d0
@@ -8411,12 +8341,6 @@ c                                 working arrays
       double precision zz, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),zz(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
-
-      logical pin
-      common/ cyt2 /pin(j3)
 c----------------------------------------------------------------------
       s = 0d0
       dsy(1:nord(id)) = 0d0
@@ -8660,9 +8584,6 @@ c----------------------------------------------------------------------
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
 
-      logical pin
-      common/ cyt2 /pin(j3)
-
       character tname*10
       logical refine, lresub
       common/ cxt26 /refine,lresub,tname
@@ -8890,9 +8811,6 @@ c----------------------------------------------------------------------
       integer i, k, id, lord, itic, iwarn
 
       double precision g, dp(j3), tdp, gold, xtdp, scp(k5), scptot
-
-      logical pin
-      common/ cyt2 /pin(j3)
 
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
@@ -9209,9 +9127,6 @@ c                                 working arrays
 
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
-
-      logical pin
-      common/ cyt2 /pin(j3)
 c----------------------------------------------------------------------
 
       lord = 0
@@ -9391,9 +9306,6 @@ c----------------------------------------------------------------------
       integer k,id,lord
 
       double precision pmn,pmx
-
-      logical pin
-      common/ cyt2 /pin(j3)
 c----------------------------------------------------------------------
 
       lord = 0
@@ -9606,9 +9518,6 @@ c                                 working arrays
       double precision zz, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),zz(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c----------------------------------------------------------------------
       s = 0d0
       ds = 0d0
@@ -9849,12 +9758,6 @@ c-----------------------------------------------------------------------
       character mname*8
       common/ cst18a /mname(m4)
 
-      integer ntot,npairs
-      common/ cst86 /ntot,npairs
-
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
-
       integer jend
       common/ cxt23 /jend(h9,m14+2)
 
@@ -9863,10 +9766,6 @@ c-----------------------------------------------------------------------
 
       integer iam
       common/ cst4 /iam
-
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
 c-----------------------------------------------------------------------
 c                                 initialize counters
       ixct = 0
@@ -10280,12 +10179,6 @@ c--------------------------------------------------------------------------
       integer jend
       common/ cxt23 /jend(h9,m14+2)
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
-
       integer nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
       common/ cst337 /nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
 
@@ -10295,9 +10188,6 @@ c--------------------------------------------------------------------------
       integer is
       double precision a,b,c
       common/ cst313 /a(k5,k1),b(k5),c(k1),is(k1+k5)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       integer iam
       common/ cst4 /iam
@@ -10575,7 +10465,7 @@ c-----------------------------------------------------------------------
 
       logical bad, file
 
-      integer id, i, j, ntot, ids, tmp, tco, ttot
+      integer id, i, j, ntt, ids, tmp, tco, ttot
 
       character sname(h9)*10, tag*11
 
@@ -10683,7 +10573,7 @@ c                                 to see if any (or all should be added)
 c                                 to the future static array:
             do i = 1, isoct
 
-               ntot = nstot(i)
+               ntt = nstot(i)
                ttot = tstot(i)
 
                do j = 1, jend(i,2)
@@ -10692,7 +10582,7 @@ c                                 to the future static array:
 
                   if (ststbl(ipoint+tmp).or.lopt(30)) then
 
-                     pa(1:ntot) = txco(itxp(tmp)+1:itxp(tmp)+ntot)
+                     pa(1:ntt) = txco(itxp(tmp)+1:itxp(tmp)+ntt)
 c                                 only for pp comparison
                      if (lorder(i)) call makepp (i)
 
@@ -10797,7 +10687,7 @@ c                                 reset iphct and reload static
 
       do i = 1, isoct
 
-         ntot = nstot(i)
+         ntt = nstot(i)
 c                                 set tname for soload diagnostics
          tname = fname(i)
 
@@ -10810,7 +10700,7 @@ c                                 set tname for soload diagnostics
             tmp = itxp(iphct - ipoint)
             dkp(iphct - ipoint) = i
 
-            pa(1:ntot) = txco(tmp + 1:tmp + ntot)
+            pa(1:ntt) = txco(tmp + 1:tmp + ntt)
 
             call makepp (i)
 
@@ -11402,9 +11292,6 @@ c---------------------------------------------------------------------
 
       external unstch, strtch
 
-      integer ntot,npairs
-      common/ cst86 /ntot,npairs
-
       character tname*10
       logical refine, lresub
       common/ cxt26 /refine,lresub,tname
@@ -11633,9 +11520,6 @@ c---------------------------------------------------------------------
 
       double precision ycum, sum, q, ratio
 
-      integer ntot,npairs
-      common/ cst86 /ntot,npairs
-
       integer iend,isub,insp,iterm,iord,istot,jstot,kstot,rkord
       double precision wg,wk
       common/ cst108 /wg(m1,m3),wk(m16,m17,m18),iend(m4),
@@ -11686,7 +11570,7 @@ c           if (nq.gt.0) prism(l+nqs1) = sum
 
       end if
 
-      ntot = npairs
+      ntotl = npairs
 
       if (nq.ne.0) then
 
@@ -11746,10 +11630,10 @@ c                                 now assemble full compositions:
 c                                 test for closure
 c              if (prism(l+nqs1)+sum.ge.1d0) cycle
 c                                 acceptable composition
-               m = ntot * nqs1
+               m = ntotl * nqs1
                if (m+nqs1.gt.k24) call err41 ('K24')
 
-               ntot = ntot + 1
+               ntotl = ntotl + 1
 c                                 load neutral part
                do n = 1, ns1
 c                 prism(m+n) = prism(l+n)
@@ -12115,9 +11999,6 @@ c-----------------------------------------------------------------------
 
       external epsh2o
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
 
@@ -12357,10 +12238,6 @@ c-----------------------------------------------------------------------
       character chars*1, card*400
       common/ cst51 /length,com,chars(400),card
 
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
-
       character*14 tname
       integer kop,kcx,k2c,iprop
       logical kfl, first
@@ -12376,10 +12253,6 @@ c-----------------------------------------------------------------------
       integer kd, na1, na2, na3, nat
       double precision x3, caq
       common/ cxt16 /x3(k5,h4,mst,msp),caq(k5,l10),na1,na2,na3,nat,kd
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       integer iam
       common/ cst4 /iam
@@ -12948,10 +12821,6 @@ c-----------------------------------------------------------------------
       character fname*10, aname*6, lname*22
       common/ csta7 /fname(h9),aname(h9),lname(h9)
 
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
-
       character specie*4
       integer ins, isp
       common/ cxt33 /isp,ins(nsp),specie(nsp)
@@ -13142,10 +13011,6 @@ c-----------------------------------------------------------------------
       integer ihy, ioh
       double precision gf, epsln, epsln0, adh, msol
       common/ cxt37 /gf, epsln, epsln0, adh, msol, ihy, ioh
-
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
 
       double precision yf,gmrk,v
       common/ cstcoh /yf(nsp),gmrk(nsp),v(nsp)
@@ -13732,9 +13597,6 @@ c                                 working arrays
       double precision mu
       common/ cst330 /mu(k8),mus
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       character fname*10, aname*6, lname*22
       common/ csta7 /fname(h9),aname(h9),lname(h9)
 
@@ -14070,9 +13932,6 @@ c----------------------------------------------------------------------
       integer id, j
 
       double precision g, vdp
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
@@ -14750,9 +14609,9 @@ c-----------------------------------------------------------------------
 
       integer i, j, id, iwarn
 
-      logical recalc, lmus, feos, bad
+      logical recalc, bad
 
-      double precision mo(l9), gamm0, g0(l9), lmu(k8),
+      double precision mo(l9), gamm0, g0(l9), 
      *                 tmu(k8),is, gso(nsp), lnkw, gtot, err,
      *                 slvmo(nsp), solmol, negox, posox
 
@@ -14796,10 +14655,6 @@ c                                 adaptive coordinates
       character chars*1, card*400
       common/ cst51 /length,com,chars(400),card
 
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
-
       integer kd, na1, na2, na3, nat
       double precision x3, caq
       common/ cxt16 /x3(k5,h4,mst,msp),caq(k5,l10),na1,na2,na3,nat,kd
@@ -14814,14 +14669,18 @@ c                                 solution model names
       character fname*10, aname*6, lname*22
       common/ csta7 /fname(h9),aname(h9),lname(h9)
 
-      save lmu, lmus, iwarn
+      save iwarn
 
       data iwarn/0/
 c----------------------------------------------------------------------
+      rkwak = .true.
+
       if ((.not.mus .and..not.recalc).or.
      *    (.not.lmus.and.recalc)) then
-
-         lmus = .false.
+c                                 return wihtout speciating if either
+c                                 no mu's are avaliable and doing optimization
+c                                 (reopt) or no lagged potentials are available
+c                                 and doing back-calculation (avrger).
          return
 
       else
@@ -14829,22 +14688,20 @@ c                                 load dependent chemical potentials
          if (recalc) then
 c                                 use lagged chemical potentials
             tmu(1:kbulk) = lmu(1:kbulk)
-c                                 set flag so slvnt3 evaluates pure
-c                                 fluid eos (not clear if this is necessary).
-            feos = .true.
 
          else
+c                                  normal optimization (reopt)
+            tmu(1:kbulk) = mu(1:kbulk)
 
-            lmus = .true.
+            do i = 1, icp
 
-            do i = 1, kbulk
-
-               lmu(i) = mu(i)
-               tmu(i) = mu(i)
-
-               if (cblk(i).eq.0d0.and..not.lopt(36).and.i.le.jbulk) then
+               if (cblk(i).eq.0d0.and..not.dispro(i)) then
 c                                 check that the solvent does not contain
-c                                 the absent component
+c                                 a degenerated. this can occur
+c                                 when fractionation eliminates a component
+c                                 from the bulk. once this happens, it's possible
+c                                 that a refinement point may contain the absent
+c                                 component. except components capable of disportionation
                   do j = 1, ns
 
                      if (pa(j).gt.0d0.and.cp(i,jnd(j)).gt.0d0) return
@@ -14853,13 +14710,11 @@ c                                 the absent component
 
                end if
 
-               feos = .false.
-
             end do
 
          end if
 
-         call slvnt3 (gso,.false.,feos,id)
+         call slvnt3 (gso,.false.,.false.,id)
 
          if (epsln.lt.nopt(34).or.abort1) then
 c                                 eos is predicting vapor phase
@@ -14956,7 +14811,7 @@ c                                check on charge imbalance
 
       do j = 1, kbulk
 c                                zero bulk compositions below chg balance error
-         if (rcp(j).lt.err) rcp(j) = 0d0
+         if (rcp(j).lt.err.and..not.dispro(j)) rcp(j) = 0d0
 c                                rsum is the total number of moles of themodynamic components
 c                                components in a solution of smo moles of species
          if (j.gt.icp) cycle
@@ -15058,10 +14913,6 @@ c-----------------------------------------------------------------------
       integer jnd
       double precision aqg,qq,rt
       common/ cxt2 /aqg(m4),qq(m4),rt,jnd(m4)
-
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
 
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
@@ -15172,9 +15023,6 @@ c-----------------------------------------------------------------------
       double precision yf,g,v
       common/ cstcoh /yf(nsp),g(nsp),v(nsp)
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       save iwarn, iwarn0
       data iwarn, iwarn0 /0,0/
 c----------------------------------------------------------------------
@@ -15228,14 +15076,16 @@ c                                 is not fail-safe].
                      cycle
                   end if
 
-               else if (cblk(j).eq.0d0.and..not.lopt(36)) then
+               else if (j.le.icp) then
 c                                 this check is necessary because lp may
 c                                 give a zero-amount solution for the chemical
-c                                 potential of an absent component. the test
-c                                 cannot be made with oxide components.
-                  if (aqcp(j,i).ne.0d0.and.j.le.icp) then
+c                                 potential of an absent component.
+                  if (cblk(j).eq.0d0.and..not.dispro(j).and.
+     *                                     aqcp(j,i).ne.0d0) then
+
                      kill = .true.
                      exit
+
                   end if
 
                end if
@@ -15427,13 +15277,13 @@ c----------------------------------------------------------------------
 
       end
 
-      subroutine dumper (iclos,id,tkp,ukp,amt,lambda)
+      subroutine dumper (iclos,id,tkp,ukp,xamt,lambda)
 c----------------------------------------------------------------------
 c dump phase data from yclos routines:
 c     iclos = 1 - static, 2 - dynamic
 c     hkp refinement point
 c     lkp solution model
-c     amt - amount
+c     xamt - amount
 c     lambda - lambda
 c----------------------------------------------------------------------
       implicit none
@@ -15442,7 +15292,7 @@ c----------------------------------------------------------------------
 
       integer i, iclos, id, tkp, ukp
 
-      double precision amt, lambda
+      double precision xamt, lambda
 
       character name*14
 
@@ -15462,15 +15312,15 @@ c----------------------------------------------------------------------
 
       if (iclos.eq.1) then
 c                                 static
-         write (*,1000) id,tkp,ukp,name,amt,lambda,c(id),
+         write (*,1000) id,tkp,ukp,name,xamt,lambda,c(id),
      *                  (a(i,id),i=1,icomp)
       else
 c                                 dynamic
-         write (*,1000) id,tkp,ukp,name,amt,lambda,g2(id),
+         write (*,1000) id,tkp,ukp,name,xamt,lambda,g2(id),
      *                  (cp2(i,id),i=1,icomp)
       end if
 
-1000  format (i7,1x,i4,1x,i4,1x,a,20(g14.6,1x))
+1000  format (i7,1x,i4,1x,i4,1x,a,*(g14.6,1x))
 
       end
 
@@ -15478,15 +15328,14 @@ c                                 dynamic
 c-----------------------------------------------------------------------
       implicit none
 
+      include 'perplex_parameters.h'
+
       double precision dt,dp,gee,gsol,gfrnd
 
       integer id
 
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       integer iam
       common/ cst4 /iam
@@ -15537,7 +15386,7 @@ c-----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer i, k, id, ntot
+      integer i, k, id, ntt
 
       double precision omega, gfluid, gzero, aqact, gmchpt, gmech0,
      *                 gex, gfesi, gcpd, gerk, gfecr1, ghybrid,
@@ -15601,9 +15450,9 @@ c                                 -------------------------------------
 c                                 as gsol may be called many times for the same 
 c                                 bulk composition, the pa array will change, reset
 c                                 to the p0a values
-            ntot = nstot(id)
+            ntt = nstot(id)
 
-            pa(1:ntot) = p0a(1:ntot)
+            pa(1:ntt) = p0a(1:ntt)
 
             if (.not.noder(id)) then 
 c                                 get the speciation, excess and entropy effects.
@@ -15881,9 +15730,6 @@ c----------------------------------------------------------------------
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
 
-      logical pin
-      common/ cyt2 /pin(j3)
-
       double precision enth
       common/ cxt35 /enth(j3)
 
@@ -16076,9 +15922,6 @@ c----------------------------------------------------------------------
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
 
-      logical pin
-      common/ cyt2 /pin(j3)
-
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
@@ -16157,9 +16000,6 @@ c----------------------------------------------------------------------
 
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
-
-      logical pin
-      common/ cyt2 /pin(j3)
 
       double precision enth
       common/ cxt35 /enth(j3)
@@ -16355,18 +16195,12 @@ c                                 working arrays
       double precision zz, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),zz(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 
       double precision alpha,dt0
       common/ cyt0  /alpha(m4),dt0(j3)
 
       double precision enth
       common/ cxt35 /enth(j3)
-
-      logical pin
-      common/ cyt2 /pin(j3)
 
       integer iddeps,norder,nr
       double precision depnu,denth
@@ -16765,9 +16599,6 @@ c                                 working arrays
       double precision zz, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),zz(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 
       double precision alpha,dt0
       common/ cyt0  /alpha(m4),dt0(j3)
@@ -16997,9 +16828,6 @@ c----------------------------------------------------------------------
       double precision y(m4),zt,z
 
       integer i,j,k,l,ids
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c----------------------------------------------------------------------
          y(1:nstot(ids)) = 0d0
 
@@ -17057,9 +16885,6 @@ c---------------------------------------------------------------------
       common/ cst108 /wg(m1,m3),wk(m16,m17,m18),iend(m4),
      *      isub(m1,m2),insp(m4),
      *      rkord(m1),iterm,iord,istot,jstot,kstot
-
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
 
       integer iddeps,norder,nr
       double precision depnu,denth
@@ -17787,9 +17612,6 @@ c                                 local input variables
       common/ cst108 /wg(m1,m3),wk(m16,m17,m18),iend(m4),
      *      isub(m1,m2),insp(m4),
      *      rkord(m1),iterm,iord,istot,jstot,kstot
-
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
 c----------------------------------------------------------------------
 
       do i = 1, isimp(pkill)
@@ -18081,9 +17903,6 @@ c---------------------------------------------------------------------
      *        stind(h4), ipop1
 
       double precision twt
-
-      integer ntot,npairs
-      common/ cst86 /ntot,npairs
 c---------------------------------------------------------------------
       if (ksmod(ids).eq.20) then
 c                                 subdivision with charge balance
@@ -18172,8 +17991,8 @@ c                                 compositions for polytope ii
             call subpol (pwt(ii),ids,ii)
 c                                  the number of simplicial compositions
 c                                  generated for polytope ii
-            npol(ii) = ntot
-            nc = nc * ntot
+            npol(ii) = ntotl
+            nc = nc * ntotl
 
          end do
 c                                  generate all permutations of the polytopic
@@ -18232,11 +18051,8 @@ c---------------------------------------------------------------------
       integer i, h, ids, nt, isite, nind(mst), ii
 
       double precision wt
-
-      integer ntot,npairs
-      common/ cst86 /ntot,npairs
 c---------------------------------------------------------------------
-      ntot = 1
+      ntotl = 1
 
       isite = istg(ids,ii)
 c                                 subdivide each simplex of the polytope
@@ -18259,7 +18075,7 @@ c
 c                                 the number of compositions in the simplex
          snp(i) = npairs
 c                                 number of compositions in the polytope
-         ntot = ntot * npairs
+         ntotl = ntotl * npairs
 
       end do
 
@@ -18279,7 +18095,7 @@ c                                 generate all compositons in the polytope
 
          nt = nt + 1
 
-         if (nt.gt.ntot) exit 
+         if (nt.gt.ntotl) exit 
 c                                 figure out which index to increment
          do i = 1, isite
 
@@ -18643,7 +18459,7 @@ c-----------------------------------------------------------------------
       end 
 
 
-      subroutine getxcp (xc,ntot,ids)
+      subroutine getxcp (xc,ntt,ids)
 c-----------------------------------------------------------------------
 c getxcp gets the normalized chemical composition of solution ids from 
 c its endmember fractions. called by minfxc for o/d models. 
@@ -18654,14 +18470,14 @@ c-----------------------------------------------------------------------
 
       integer i, j, ids
 
-      double precision xc(*), ntot
+      double precision xc(*), ntt
 
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
 c-----------------------------------------------------------------------
       xc(1:icomp) = 0d0
-      ntot = 0d0
+      ntt = 0d0
 
       do i = 1, nstot(ids)
 
@@ -18669,7 +18485,7 @@ c-----------------------------------------------------------------------
             xc(j) = xc(j) + pa(i) * endc(ids,i,j)/endt(ids,i)
          end do 
 
-         ntot = ntot + pa(i) * endt(ids,i)
+         ntt = ntt + pa(i) * endt(ids,i)
 
       end do
 
@@ -18691,9 +18507,9 @@ c-----------------------------------------------------------------------
  
       include 'perplex_parameters.h'
 
-      integer i, j, k, jd, ids
+      integer i, j, jd, ids
 
-      double precision scp(*), scptot, xx
+      double precision scp(*), scptot
 
       double precision cp
       common/ cst12 /cp(k5,k10)
@@ -18727,9 +18543,6 @@ c-----------------------------------------------------------------------
       integer nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
       common/ cst337 /nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       integer kd, na1, na2, na3, nat
       double precision x3, caq
       common/ cxt16 /x3(k5,h4,mst,msp),caq(k5,l10),na1,na2,na3,nat,kd
@@ -18738,7 +18551,9 @@ c-----------------------------------------------------------------------
       scp(1:icomp) = 0d0
 
       if (lopt(32).and.ksmod(ids).eq.39) then
-
+c                                  rkwak special usage by rebulk, which uses
+c                                  it to distnguish static vs dynamic pcpds
+c                                  during post processing.
          if (rkwak) then
 c                                  called by soload or after gaqlgd failure
             do i = 1, ns
@@ -18747,43 +18562,11 @@ c                                  called by soload or after gaqlgd failure
                end do 
             end do
 
-         else if (iam.eq.1.or.iam.eq.2) then 
+         else 
 c                                  meemum, vertex => during dynamic optimization
             do j = 1, icomp
                scp(j) = cp2(j,jd)*c2tot(jd)
             end do
-
-         else
-c                                  werami
-            if (rkwak.or.caq(jd,na1).eq.0d0) then
-c                                  pure solvent
-               do i = 1, ns
-                  do j = 1, icomp 
-                     scp(j) = scp(j) + pa(i) * cp(j,jnd(i))
-                  end do 
-               end do
-
-            else 
-c                                  impure solvent
-               do i = 1, ns
-                  do j = 1, icomp 
-                     scp(j) = scp(j) + caq(jd,i) * cp(j,jnd(i))
-                  end do 
-               end do
-
-               do i = sn1, nsa
-
-                  k = i - ns
-c                                 convert molality to mole fraction (xx)
-                  xx = caq(jd,i)/caq(jd,na2)
-
-                  do j = 1, icomp
-                     scp(j) = scp(j) + xx * aqcp(j,k)
-                  end do  
-
-               end do
-
-           end if
 
          end if
 
@@ -18856,7 +18639,7 @@ c----------------------------------------------------------------------
  
       integer i, j, k, l, im, ict, ifer,inames, jphct, iox, nblen
 
-      logical eof, good, first, tpro(k5), nosav
+      logical eof, good, first, nosav
 
       external nblen
 
@@ -18887,9 +18670,6 @@ c----------------------------------------------------------------------
       integer ion, ichg, jchg
       double precision q, q2, qr
       common/ cstaq /q(l9),q2(l9),qr(l9),jchg(l9),ichg,ion
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       integer ikp
       common/ cst61 /ikp(k1)
@@ -18973,7 +18753,6 @@ c                                 initialize icout(i) = 0
                twt(i) = atwt(j)
                tsel(i) = sel(j)
                tcox(i) = cox(j)
-               tpro(i) = dispro(j)
 
                ic(i) = j
                icout(j) = 1
@@ -19026,7 +18805,6 @@ c                                 load atwts, sel in updated order
          atwt(i) = twt(i)
          sel(i)  = tsel(i)
          cox(i)  = tcox(i)
-         dispro(i) = tpro(i)
          if (cox(i).lt.0d0) iox = i 
       end do 
 c                                 convert weight to molar amounts
@@ -19042,7 +18820,12 @@ c                                 convert weight to molar amounts
 
          call iniblk
 
-      end if 
+      end if
+c                                 initialization for potential dispropotionation 
+      dpos = .false.
+      dneg = .false.
+      dispro(1:icp) = .false.
+      dsscan = .true.
 c                                 get composition vectors for entities
 c                                 defined by a make definition:
       call makecp (inames,mnames,first)
@@ -19552,6 +19335,8 @@ c                                 got one
          end do
 
       end if
+
+      dsscan = .false.
 
 1000  format ('**error ver007** at least one of the reference ',
      *        'endmembers:',/,5(a,1x))
@@ -20283,9 +20068,6 @@ c----------------------------------------------------------------------
       integer nz
       double precision apz, zl, zu
       common/ cstp2z /apz(h9,m20,m19), zl(h9,m20), zu(h9,m20), nz(h9)
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c---------------------------------------------------------
       nvar = nstot(id) - 1
 c                                 to be counted:
@@ -20494,9 +20276,6 @@ c----------------------------------------------------------------------
       double precision p(*), z(*)
 
       integer i,j,k,l,ids
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c----------------------------------------------------------------------
 c                                 for each site
       l = 0
@@ -20542,9 +20321,6 @@ c----------------------------------------------------------------------
       integer i,j,k,ldz,ids
 
       double precision y(*), zt, z(ldz,*)
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c----------------------------------------------------------------------
 c                                 for each site
       do i = 1, msite(ids)
@@ -20600,12 +20376,9 @@ c---------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer ids, ind, i, j, k, l, ntot, nvar
+      integer ids, ind, i, j, k, l, ntt, nvar
 
       character tname*(*), reason*20
-c                                 configurational entropy variables:
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 
       integer iam
       common/ cst4 /iam
@@ -20637,8 +20410,8 @@ c----------------------------------------------------------------------
          return
       end if
 
-      ntot = nstot(ids)
-      nvar = ntot - 1
+      ntt = nstot(ids)
+      nvar = ntt - 1
 c----------------------------------------------------------------------
 c                                 configurational negentropy derivatives:
 c                                 for each site
@@ -20692,7 +20465,7 @@ c----------------------------------------------------------------------
 c                                 endmember configurational derivatives
       do l = 1, nvar
 c                                 these are negentropy derivatives
-         ds0dp(l,ids) = scoef(l,ids) - scoef(ntot,ids)
+         ds0dp(l,ids) = scoef(l,ids) - scoef(ntt,ids)
 
       end do
 c----------------------------------------------------------------------
@@ -20702,7 +20475,7 @@ c                                 solutions with no dependent endmembers:
 c                                 pa coordinates used to compute the composition
       do i = 1, nvar
          do j = 1, icp
-            dcdp(j,i,ids) = endc(ids,i,j) - endc(ids,ntot,j)
+            dcdp(j,i,ids) = endc(ids,i,j) - endc(ids,ntt,j)
          end do
       end do
 c----------------------------------------------------------------------
@@ -20717,7 +20490,7 @@ c                                 excess function derivatives
 
               if (k.eq.l) then
                   dgex(l,j,i,ids) = 1d0
-              else if (k.eq.ntot) then
+              else if (k.eq.ntt) then
                   dgex(l,j,i,ids) = -1d0
                else 
                   dgex(l,j,i,ids) = 0d0
@@ -20742,7 +20515,7 @@ c---------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer ids, l, ntot, nvar
+      integer ids, l, ntt, nvar
 
       double precision g, dgdp(*), gx, dgxdp(m14)
 
@@ -20753,8 +20526,8 @@ c---------------------------------------------------------------------
       double precision p,t,xco2,mu1,mu2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,mu1,mu2,tr,pr,r,ps
 c----------------------------------------------------------------------
-      ntot = nstot(ids)
-      nvar = ntot - 1
+      ntt = nstot(ids)
+      nvar = ntt - 1
 c                                 get the bulk composition needed for 
 c                                 leveling.
       call getscp (rcp,rsum,rids,rids)
@@ -20766,22 +20539,22 @@ c                                 configurational negentropy and derivatives
 c                                 correct derivatives for mechanical configurational 
 c                                 negentropy, multiply by t to convert to configurational
 c                                 gibbs energy
-      do l = 1, ntot
+      do l = 1, ntt
          g = g + pa(l)*scoef(l,ids)
          if (l.gt.nvar) exit
          dgdp(l) = t*(dgdp(l) + ds0dp(l,ids))
       end do
 c                                 compute excess gibbs energy and it's
 c                                 derivatives are added to dgdp
-      call p2gdg (gx,dgxdp,nvar,ntot,ids)
+      call p2gdg (gx,dgxdp,nvar,ntt,ids)
 c                                 at this point dsdp is really -dsdp (entropy units).
 c                                 add in excess as well
       g = t*g + gx
 c                                 add mechanical mix and derivatives
-      do l = 1, ntot
+      do l = 1, ntt
          g = g + pa(l) * gend(l)
          if (l.gt.nvar) exit
-         dgdp(l) = dgdp(l) + dgxdp(l) + gend(l) - gend(ntot)
+         dgdp(l) = dgdp(l) + dgxdp(l) + gend(l) - gend(ntt)
       end do
 
       end
@@ -20836,7 +20609,7 @@ c                                 make the ordered endmembers:
 
       end
 
-      subroutine p2gdg (g,dgdp,nvar,ntot,ids)
+      subroutine p2gdg (g,dgdp,nvar,ntt,ids)
 c----------------------------------------------------------------------
 c subroutine to compute the excess energy and its derivatives with
 c respect to the p' endmember fractions
@@ -20847,7 +20620,7 @@ c----------------------------------------------------------------------
 
       double precision dgdp(*), g, t, tcum
 
-      integer i, j, l, k, nvar, ntot, ids
+      integer i, j, l, k, nvar, ntt, ids
 
       double precision z, pa, p0a, x, w, yy, wl, pp
       common/ cxt7 /yy(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
@@ -20907,7 +20680,7 @@ c----------------------------------------------------------------------
 
          t = 0d0 
 
-         do i = 1, ntot
+         do i = 1, ntt
 
             t = t + alpha(i)*pa(i)
 
@@ -20917,7 +20690,7 @@ c----------------------------------------------------------------------
 
          do i = 1, nvar
 
-            dgdp(i) = (dgdp(i) - g * (alpha(i)-alpha(ntot))) / t
+            dgdp(i) = (dgdp(i) - g * (alpha(i)-alpha(ntt))) / t
 
          end do
 
@@ -20944,9 +20717,6 @@ c----------------------------------------------------------------------
       double precision zz, pa, p0a, x, w, yy, wl, pp
       common/ cxt7 /yy(m4),zz(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c----------------------------------------------------------------------
 c                                 for each site
       do i = 1, msite(ids)
@@ -21113,9 +20883,6 @@ c----------------------------------------------------------------------
       integer ideps,icase,nrct
       common/ cxt3i /ideps(j4,j3,h9),icase(h9),nrct(j3,h9)
 
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
-
       integer iddeps,norder,nr
       double precision depnu,denth
       common/ cst141 /depnu(j4,j3),denth(j3,3),iddeps(j4,j3),norder,
@@ -21176,9 +20943,6 @@ c----------------------------------------------------------------------
       common/ cst146 /nu(m15,j4),y2p(m4,m15),mdep,jdep(m15),
      *                idep(m15,j4),ndph(m15)
 
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
-
       integer iddeps,norder,nr
       double precision depnu,denth
       common/ cst141 /depnu(j4,j3),denth(j3,3),iddeps(j4,j3),norder,
@@ -21209,6 +20973,18 @@ c                                 to independent endmember idep(k,l):
      *                       nu(k,l) * endc(id,iy2p(idep(k,l)),i)
             end do
 
+         end do
+
+      end do
+c                                 check for possible disproportionation
+      do k = 1, lstot(id) + ndep(id)
+
+         j = knsp(k,id)
+
+         do i = 1, icp
+            if (ayc(id,i,j).gt.0d0) dpos(i) = .true.
+            if (ayc(id,i,j).lt.0d0) dneg(i) = .true.
+            dispro(i) = dpos(i).and.dneg(i)
          end do
 
       end do
@@ -21294,12 +21070,6 @@ c---------------------------------------------------------------------
       double precision depnu,denth
       common/ cst141 /depnu(j4,j3),denth(j3,3),iddeps(j4,j3),norder,
      *                nr(j3)
-
-      integer iorig,jnsp,iy2p
-      common / cst159 /iorig(m4),jnsp(m4),iy2p(m4)
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 c                                 endmember pointers
       integer jend
       common/ cxt23 /jend(h9,m14+2)
@@ -22632,9 +22402,6 @@ c-----------------------------------------------------------------------
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c-----------------------------------------------------------------------
       i = 0
 
@@ -22659,7 +22426,7 @@ c-----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer id, i, j, tmp, ltot, ntot
+      integer id, i, j, tmp, ltot, ntt
 
       double precision tol, diff
 
@@ -22672,16 +22439,13 @@ c-----------------------------------------------------------------------
 
       character fname*10, aname*6, lname*22
       common/ csta7 /fname(h9),aname(h9),lname(h9)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c-----------------------------------------------------------------------
       ltot = lstot(id)
-      ntot = nstot(id)
+      ntt = nstot(id)
 
       tol = nopt(35)
 
-      if (.not.lorder(id).and.ntot.ne.ltot) call errdbg ('oink')
+      if (.not.lorder(id).and.ntt.ne.ltot) call errdbg ('oink')
 c                                o/d models use the pp array, which is 
 c                                not normalized for non-equimolar o/d, do
 c                                the normalization here
@@ -22707,7 +22471,7 @@ c                                the normalization here
 
          if (lorder(id)) then
 
-            tmp = itxp(i) + ntot
+            tmp = itxp(i) + ntt
 
             do j = 1, ltot
                diff = diff + dabs(pp(j) - txco(tmp+j))
@@ -22904,3 +22668,65 @@ c                                 indices:
       end if
 
       end
+
+!      subroutine xndisp
+!c----------------------------------------------------------------------
+!c fndisp - flags non-mobile components that can disproportionate, i.e.,
+!c components that occur with both positive and negative stoichiometric
+!c coefficients among the compounds/endmembers (e.g., O in a system with
+!c Fe2O3 and aq_oxide components). Only for such components can a phase 
+!c contain a component that is absent from the bulk composition, because 
+!c a negative amount in another phase can offset it. For components that 
+!c are positive-only (or negative-only) in every phase, a zero-bulk 
+!c component can only be satisfied by excluding all phases containing it.
+!
+!c prior to 7.3.5 dispro(i) could be set by the user in the thermodynamic data file; 
+!c this routine obviates that possibility.
+!c----------------------------------------------------------------------
+!      implicit none
+!
+!      include 'perplex_parameters.h'
+!
+!      integer i, j
+!
+!      integer icomp,istct,iphct,icp
+!      common/ cst6  /icomp,istct,iphct,icp
+!
+!      double precision cp
+!      common/ cst12 /cp(k5,k10)
+!c----------------------------------------------------------------------
+!      do i = 1, icp
+!
+!         pos = .false.
+!         neg = .false.
+!c                                 normal endmembers
+!         do j = 1, iphct
+!
+!            if (cp(i,j).gt.zero) then
+!               pos = .true.
+!            else if (cp(i,j).lt.-zero) then
+!               neg = .true.
+!            end if
+!
+!            if (pos.and.neg) exit
+!
+!         end do
+!c                                 Aqueous solutes.
+!         if (lopt(34).and..not.(pos.and.neg)) then
+! 
+!            do j = 1, aqct
+!
+!               if (aqcp(i,j).gt.0d0) pos = .true.
+!               if (aqcp(i,j).lt.0d0) neg = .true.
+!
+!               if (pos.and.neg) exit
+!
+!            end do
+!
+!         end if
+!
+!         dispro(i) = pos.and.neg
+!
+!      end do
+!
+!      end

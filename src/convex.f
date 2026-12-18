@@ -63,9 +63,6 @@ c-----------------------------------------------------------------------
       integer jtest,jpot
       common/ debug /jtest,jpot
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       character tname*10
       logical refine, lresub
       common/ cxt26 /refine,lresub,tname
@@ -985,9 +982,6 @@ c-----------------------------------------------------------------------
       integer is
       double precision cp, bbb, ccc
       common/ cst313 /cp(k5,k1),bbb(k5),ccc(k1),is(k1+k5)
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 c-----------------------------------------------------------------------
 c                                do not test against null phases unless
 c                                the null phase contains a mobile component,
@@ -1029,7 +1023,7 @@ c----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer i,j,k,isol,np
+      integer i,j,k,isol,npp
 
       logical solvs1, bad
 
@@ -1087,11 +1081,11 @@ c                                 the reaction is new:
 c                                 compositional limits
          call sollm0 (k7,ivct,idr)
 
-         np = ivct 
+         npp = ivct 
 c                                 classify the reaction
-         if (isol.gt.1) call miscb0 (k7,ivct,np,solvs1,idr)
+         if (isol.gt.1) call miscb0 (k7,ivct,npp,solvs1,idr)
 c                                 set ivar, just in case it's used someplace
-         ivar = 1 + ivct - np
+         ivar = 1 + ivct - npp
 
       end if 
 
@@ -1127,7 +1121,7 @@ c-----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer i,j,k,ier,np,isol
+      integer i,j,k,ier,npp,isol
 
       logical solvs1
 
@@ -1198,11 +1192,11 @@ c                                 the reaction is new:
 c                                 compositional limits
          call sollm0 (k7,ivct,idr)
 
-         np = ivct
+         npp = ivct
 c                                 classify the reaction
-         if (isol.gt.1) call miscb0 (k7,ivct,np,solvs1,idr)
+         if (isol.gt.1) call miscb0 (k7,ivct,npp,solvs1,idr)
 c                                 set ivar, just in case it's used someplace
-         ivar = ivct - np
+         ivar = ivct - npp
 
       end if 
 
@@ -1342,9 +1336,6 @@ c----------------------------------------------------------------------------
 
       integer jtest,jpot
       common/ debug /jtest,jpot
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
 c                                 initialization
       imyn = 1
@@ -1499,7 +1490,7 @@ c-----------------------------------------------------------------------
  
       include 'perplex_parameters.h'
 
-      integer i,j,k,icase,ivar,isol,np
+      integer i,j,k,icase,ivar,isol,npp
 
       logical solvs1
  
@@ -1551,8 +1542,8 @@ c                             compositional limits
 c                             do miscibility check:
          if (isol.gt.1) then
 
-            call  miscb0 (k5,icp,np,solvs1,id)
-            ivar = icp - np
+            call  miscb0 (k5,icp,npp,solvs1,id)
+            ivar = icp - npp
 
          end if 
       end if 
@@ -1563,7 +1554,7 @@ c                             print potentials:
 
       end
 
-      subroutine sollm0 (idim,ntot,id)
+      subroutine sollm0 (idim,ntt,id)
 c----------------------------------------------------------------------
 c subroutine to extract compositional range of endmembers from stable 
 c fixed pseudocompounds (icopt=0-3, cf. sollim) for auto_refine option.
@@ -1577,7 +1568,7 @@ c----------------------------------------------------------------------
       include 'perplex_parameters.h'
 c                                 -------------------------------------
 c                                 local variables:
-      integer jd,ids,i,j,k,idim,ntot,id(idim),ii
+      integer jd,ids,i,j,k,idim,ntt,id(idim),ii
 c                                 -------------------------------------
 c                                 global variables:
 c                                 working arrays
@@ -1591,7 +1582,7 @@ c                                 working arrays
       integer ikp
       common/ cst61 /ikp(k1)
 c----------------------------------------------------------------------
-      do k = 1, ntot
+      do k = 1, ntt
 
          jd = id(k)
 c                                 BUG!?! check why the ikp test doesn't stop
@@ -2029,9 +2020,6 @@ c-----------------------------------------------------------------------
       common/ cst23 /a(k8,k8),b(k8),ipvt(k8),idv(k8),
      *               iophi,idphi,iiphi,iflg1
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       double precision vmax,vmin,dv
       common/ cst9  /vmax(l2),vmin(l2),dv(l2)
 c-----------------------------------------------------------------------
@@ -2150,9 +2138,6 @@ c-----------------------------------------------------------------------
 
       integer i
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       integer jds,ifr
       double precision du,dv
       common/ cst21 /du(2),dv(2),jds(h5),ifr
@@ -2214,9 +2199,6 @@ c-----------------------------------------------------------------------
 
       double precision delt,dtol,utol,ptol
       common/ cst87 /delt(l2),dtol,utol,ptol
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       integer is
       double precision cp, bbb, ccc
@@ -4514,9 +4496,6 @@ c-----------------------------------------------------------------------
 
       integer jchar(2),ip,im,i,id,j,nchar
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       integer idr,ivct
       double precision vnu
       common/ cst25 /vnu(k7),idr(k7),ivct
@@ -4671,9 +4650,6 @@ c-----------------------------------------------------------------------
       integer i,ict
 
       character*8 rname(k8), exten(2)
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       integer jds,ifr
       double precision du,dv
@@ -4947,9 +4923,6 @@ c----------------------------------------------------------------------
       integer is
       double precision cp, bbb, ccc
       common/ cst313 /cp(k5,k1),bbb(k5),ccc(k1),is(k1+k5)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
       do i = istct, iphct
 
@@ -5086,13 +5059,13 @@ c-----------------------------------------------------------------------
 
       end
 
-      subroutine miscb0 (idim,ntot,np,solvs1,id)
+      subroutine miscb0 (idim,ntt,npp,solvs1,id)
 c----------------------------------------------------------------------
 c miscb0 counts the number of distinct phases in an equilibrium of
-c ntot pseudocompounds, the routine returns solvus = .true. if a solvus
+c ntt pseudocompounds, the routine returns solvus = .true. if a solvus
 c occurs in one or more of the phases.
 
-c     np  - is the number of phases
+c     npp  - is the number of phases
 
 c this routine is unecessarily complicated, because it assumes
 c pseudocompounds are not ordered by solution (but they are).
@@ -5106,14 +5079,14 @@ c----------------------------------------------------------------------
       external solvsc
 c                                 -------------------------------------
 c                                 local variables
-      integer idsol(k8,k8),jdsol(k8),ids,np,np1,np2,ncpd,idim,
-     *        i,j,ksol(k8),k,ntot,id(idim)
+      integer idsol(k8,k8),jdsol(k8),ids,npp,np1,np2,ncp,idim,
+     *        i,j,ksol(k8),k,ntt,id(idim)
 
       integer ikp
       common/ cst61 /ikp(k1)
 c-----------------------------------------------------------------------
-      np = 0   
-      ncpd = 0 
+      npp = 0   
+      ncp = 0 
       solvs1 = .false.
 c                                 solvus tolerance, miscib 1.2
       if (lopt(9)) then 
@@ -5122,18 +5095,18 @@ c                                 solvus tolerance, miscib 1.2
          loctol = nopt(8)
       end if 
 
-      do 10 i = 1, ntot
+      do 10 i = 1, ntt
 
          ids = ikp(id(i))
 
          if (ids.le.0) then 
 
-            ncpd = ncpd + 1
+            ncp = ncp + 1
             cycle
 
          else   
 
-            do j = 1, np
+            do j = 1, npp
                if (ikp(idsol(1,j)).eq.ids) then
                   jdsol(j) = jdsol(j) + 1
                   idsol(jdsol(j),j) = id(i)
@@ -5141,9 +5114,9 @@ c                                 solvus tolerance, miscib 1.2
                end if 
             end do                   
 
-            np = np + 1
-            jdsol(np) = 1
-            idsol(1,np) = id(i)
+            npp = npp + 1
+            jdsol(npp) = 1
+            idsol(1,npp) = id(i)
 
          end if
 
@@ -5152,7 +5125,7 @@ c                                now check if the np solutions
 c                                are homogeneous
       np1 = 0 
 
-      do i = 1, np
+      do i = 1, npp
 
          np2 = 0 
 
@@ -5190,7 +5163,7 @@ c                                 if here, it's a new phase
  
       end do 
 
-      np = ncpd + np1
+      npp = ncp + np1
 
       end 
 
@@ -5395,7 +5368,7 @@ c----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer j,ip,isol,np,icp2
+      integer j,ip,isol,npp,icp2
 
       logical solvs1
 
@@ -5434,9 +5407,9 @@ c                                 assign the new elements of ipid
 c                                 get true variance
       if (isol.gt.1) then 
 c                                 classify the reaction
-         if (isol.gt.1) call miscb0 (k7,icp2,np,solvs1,idv)
+         if (isol.gt.1) call miscb0 (k7,icp2,npp,solvs1,idv)
 c                                 set ivar, just in case it's used someplace
-         ivarip(ipct) = icp2 - np
+         ivarip(ipct) = icp2 - npp
 
       else 
 

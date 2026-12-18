@@ -21,7 +21,7 @@ c-----------------------------------------------------------------------
       logical zbad, xref, swap, bndbad
 
       integer i, nvar, iter, iwork(m22), idif, idead,
-     *        istate(m21), nclin, ntot
+     *        istate(m21), nclin, ntt
 
       double precision ggrd(m19), lapz(m20,m19),gsol1, pinc,
      *                 bl(m21), bu(m21), gfinal, ppp(m19),
@@ -37,9 +37,6 @@ c-----------------------------------------------------------------------
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       logical mus
       double precision mu
@@ -58,12 +55,12 @@ c-----------------------------------------------------------------------
       yt = pa
 
       nclin = nz(rids)
-      ntot = nstot(rids)
+      ntt = nstot(rids)
 
       if (equimo(rids)) then
-         nvar = ntot - 1
+         nvar = ntt - 1
       else 
-         nvar = ntot
+         nvar = ntt
       end if
 
       ppp(1:nvar) = pa(1:nvar)
@@ -87,7 +84,7 @@ c                                 from the global arrays
       bl(nvar+1:nvar+nclin) = zl(rids,1:nclin)
       bu(nvar+1:nvar+nclin) = zu(rids,1:nclin)
 
-      if (nvar.eq.ntot) then
+      if (nvar.eq.ntt) then
 c                                 closure for non-equimolar ordering
          nclin = nclin + 1
          bl(nvar+nclin) = 1d0
@@ -257,9 +254,6 @@ c-----------------------------------------------------------------------
       double precision mu
       common/ cst330 /mu(k8),mus
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
@@ -279,6 +273,8 @@ c                                 reconstruct pa array
       call makepp (rids)
 
       if (deriv(rids)) then
+
+         rkwak = .true.
 c                                 analytical derivatives:
          call getder (g,dgdp,rids)
 
@@ -309,7 +305,11 @@ c                                 level it
 
       end if
 
-      if (lopt(57).and.outrpc) then
+
+      if (lopt(61)) call endtim (2,.false.,'Dynamic G')
+
+      if (outrpc.and.(lopt(57).or.
+     *    lopt(77).and..not.rkwak)) then
 c                                 try to eliminate bad results
          if (psum.lt.one.or.psum.gt.1d0+zero.or.psum.lt.zero) return
          if (zbad(pa,rids,zsite,'a',.false.,'a')) return
@@ -317,8 +317,6 @@ c                                 save the composition
          call savrpc (g,nopt(37),saved,idif)
 
       end if
-
-      if (lopt(61)) call endtim (2,.false.,'Dynamic G')
 
       end
 
@@ -364,11 +362,13 @@ c-----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      logical swap
+      logical swap, degen
 
-      integer i, j, ntot, ltot, ttot, ipt, ist, idif
+      integer i, j, ntt, ltot, ttot, ipt, ist, idif
 
       double precision g, diff, tol, dtol
+
+      external degen
 
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
@@ -377,12 +377,6 @@ c-----------------------------------------------------------------------
       integer jphct
       double precision g2, cp2, c2tot
       common/ cxt12 /g2(k21),cp2(k5,k21),c2tot(k21),jphct
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c-----------------------------------------------------------------------
 c                                in calculations with mobile components, it's 
 c                                possible to refine a composition into the 
@@ -407,20 +401,32 @@ c                                scptot (rsum) = 0 to 1.
 
       end if
 
-      ntot = nstot(rids)
-      ltot = lstot(rids)
-      ttot = tstot(rids)
+      idif = 0
+      swap = .false.
+c                                 check for non-zero compositions of degenerate components
+      do i = 1, idegen
+
+         j = idg(i)
+
+         if (dispro(j)) cycle
+c                                 reject any rpc with a non-disproportionating component
+c                                 gt than the LP tolerance:
+         if (dabs(rcp(j))/rsum.gt.zero) return
+
+      end do
 c                                uncomment for bug checks:
 c     call chkpa (rids)
-
-      idif = 0
 
       if (.not.rkwak) then
 c                                special case for electrolytic fluids
          call savkwk (g,tol,swap,idif)
          return
 
-       end if
+      end if
+
+      ntt = nstot(rids)
+      ltot = lstot(rids)
+      ttot = tstot(rids)
 c                                o/d models use the pp array, which is 
 c                                not normalized for non-equimolar o/d, do
 c                                the normalization here
@@ -442,15 +448,12 @@ c                                the normalization here
          dtol = tol
       end if
 
-      swap = .false.
-c                                 degenerate bulk check is in earlier 
-c                                 versions, probably was never done right
       do i = jpoint + 1, jphct
 c                                 check if duplicate
          if (jkp(i).ne.rids.or..not.quack(i)) cycle
 
          if (lorder(rids)) then
-            ist = icoz(i) + ntot
+            ist = icoz(i) + ntt
          else 
             ist = icoz(i)
          end if
@@ -507,10 +510,10 @@ c                                 save the normalized g
 c                                 sum scp(1:icp)
       c2tot(jphct) = rsum
 c                                 save the endmember fractions
-      zco(icoz(jphct)+1:icoz(jphct)+ntot) = pa(1:ntot)
+      zco(icoz(jphct)+1:icoz(jphct)+ntt) = pa(1:ntt)
 c                                 and normalized bulk fractions if o/d
       if (lorder(rids)) 
-     *   zco(icoz(jphct)+ntot+1:icoz(jphct)+ttot) = pp(1:ltot)
+     *   zco(icoz(jphct)+ntt+1:icoz(jphct)+ttot) = pp(1:ltot)
 
 
 1000  format (/,'**warning ver208** rsum = 0 in savrpc with no mobile ',
@@ -542,9 +545,6 @@ c-----------------------------------------------------------------------
       integer jphct
       double precision g2, cp2, c2tot
       common/ cxt12 /g2(k21),cp2(k5,k21),c2tot(k21),jphct
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c-----------------------------------------------------------------------
       ltot = lstot(rids)
 
@@ -781,9 +781,6 @@ c-----------------------------------------------------------------------
 
       double precision ppp(*), norm
 
-      logical pin
-      common/ cyt2 /pin(j3)
-
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
@@ -855,12 +852,6 @@ c-----------------------------------------------------------------------
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
-      integer lterm, ksub
-      common/ cxt1i /lterm(m11,m10,h9),ksub(m0,m11,m10,h9)
 
       integer jend
       common/ cxt23 /jend(h9,m14+2)
@@ -1157,9 +1148,6 @@ c-----------------------------------------------------------------------
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
 
-      logical pin
-      common/ cyt2 /pin(j3)
-
       integer ln,lt,lid,jt,jid
       double precision lc, l0c, jc
       common/ cxt29 /lc(j6,j5,j3,h9),l0c(2,j5,j3,h9),lid(j6,j5,j3,h9),
@@ -1175,9 +1163,6 @@ c-----------------------------------------------------------------------
       logical mus
       double precision mu
       common/ cst330 /mu(k8),mus
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       double precision wmach
       common/ cstmch /wmach(10)

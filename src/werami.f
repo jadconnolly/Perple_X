@@ -376,9 +376,6 @@ c---------------------------------------------------------------------
       double precision c0,c1,c2,c3,c4,c5
       common/ cst316 /c0,c1,c2,c3,c4,c5,iind,idep
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       integer irct,ird
       double precision vn
       common/ cst31 /vn(k2,k7),irct,ird
@@ -698,10 +695,6 @@ c----------------------------------------------------------------
       integer jvar
       double precision var,dvr,vmn,vmx
       common/ cxt18 /var(l3),dvr(l3),vmn(l3),vmx(l3),jvar
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 c----------------------------------------------------------------------
       write (*,1000) vnm(1),var(1),vnm(2),var(2),nopt(7)
 c                                 for phemgp format:
@@ -767,10 +760,6 @@ c----------------------------------------------------------------------
 
       integer ivar,ind
       common/ cst83 /ivar,ind
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 c----------------------------------------------------------------------
       if (kcx(1).eq.999) then 
 c                                 write phemgp format
@@ -2240,19 +2229,19 @@ c-------------------------------------------------------------------
 
       integer jdsol(k5), index, isol, i, j
 
-      double precision x(k5), ntot
+      double precision x(k5), ntt
 c----------------------------------------------------------------------
 c                                 average immiscible compositions
 c                                 get mole fractions
-      ntot = 0d0 
+      ntt = 0d0 
       index = jdsol(1)
 
       do i = 1, isol
-         ntot = ntot + props(16,jdsol(i))
+         ntt = ntt + props(16,jdsol(i))
       end do 
 
       do i = 1, isol
-         x(i) = props(16,jdsol(i))/ntot
+         x(i) = props(16,jdsol(i))/ntt
       end do 
 c                                 set composition
       do j = 1, icomp
@@ -2279,7 +2268,7 @@ c                                 properties!!!).
 
       end do
 
-      props(16,index) = ntot
+      props(16,index) = ntt
 
       end
 
@@ -2713,10 +2702,6 @@ c----------------------------------------------------------------
       double precision var,dvr,vmn,vmx
       common/ cxt18 /var(l3),dvr(l3),vmn(l3),vmx(l3),jvar
 
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-
       integer ivar,ind
       common/ cst83 /ivar,ind
 
@@ -3127,11 +3112,7 @@ c----------------------------------------------------------------
      *               first,kfl(i11),tname
 
       integer hcp,idv
-      common/ cst52  /hcp,idv(k7) 
-
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
+      common/ cst52  /hcp,idv(k7)
 
       integer inv
       character dname*14, title*162
@@ -4066,16 +4047,13 @@ c-----------------------------------------------------------------------
 
       integer i, k, l, ld, jd
 
-      double precision ntot, x, ximp
+      double precision ntt, x, ximp
 
       integer javg,jdsol
       common/ cxt5 /javg,jdsol(k5)
 
       double precision r,tr,pr,ps,p,t,xco2,u1,u2
       common/ cst5   /p,t,xco2,u1,u2,tr,pr,r,ps
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       integer nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
       common/ cst337 /nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
@@ -4198,17 +4176,17 @@ c                                 initialize remaining prop values
             prop(i) = 0d0
          end do
 c                                 get molar proportions:
-         ntot = 0d0
+         ntt = 0d0
          ximp = 0d0
 
          do i = 1, javg
-            ntot = ntot + props(16,jdsol(i))
+            ntt = ntt + props(16,jdsol(i))
          end do 
 
          do l = 1, javg
 
             ld = jdsol(l)
-            x = props(16,ld)/ntot
+            x = props(16,ld)/ntt
             if (caq(ld,na1).ne.0d0) ximp = ximp + x
 
             k = icp

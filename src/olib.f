@@ -24,10 +24,6 @@ c----------------------------------------------------------------------
       double precision gtot,fbulk,gtot1,fbulk1
       common/ cxt81 /gtot,fbulk(k0),gtot1,fbulk1(k0)
 
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-
       integer jvar
       double precision var,dvr,vmn,vmx
       common/ cxt18 /var(l3),dvr(l3),vmn(l3),vmx(l3),jvar
@@ -60,18 +56,8 @@ c----------------------------------------------------------------------
       double precision aqg,q2,rt
       common/ cxt2 /aqg(m4),q2(m4),rt,jnd(m4)
 
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       integer nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
       common/ cst337 /nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
@@ -862,11 +848,6 @@ c                                 x-coordinates for the assemblage solutions
       integer ifp
       logical fp
       common/ cxt32 /ifp(k10), fp(h9)
-c                                 composition and model flags
-c                                 for final adaptive solution
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       double precision gtot,fbulk,gtot1,fbulk1
       common/ cxt81 /gtot,fbulk(k0),gtot1,fbulk1(k0)
@@ -891,13 +872,6 @@ c                                 for final adaptive solution
       double precision z, pa, p0a, x, w, y, wl, pp
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
-
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
 c                                 logarithmic_p option
 10    if (lopt(14)) v(1) = 1d1**v(1)
@@ -1196,9 +1170,6 @@ c-----------------------------------------------------------------------
       common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),x(h4,mst,msp),w(m1),
      *              wl(m17,m18),pp(m4)
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       character specie*4
       integer isp, ins
       common/ cxt33 /isp,ins(nsp),specie(nsp)
@@ -1260,9 +1231,6 @@ c-----------------------------------------------------------------------
       double precision mu,mut,mup,mu2,ks,kst,ksp,dt,dp,g,ginc
 
       external ginc
-
-      double precision smu
-      common/ cst323 /smu
 
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
@@ -1588,10 +1556,6 @@ c----------------------------------------------------------------------
       integer iam
       common/ cst4 /iam
 
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
 
@@ -1606,9 +1570,6 @@ c----------------------------------------------------------------------
       integer hs2p
       double precision hsb
       common/ cst84 /hsb(i8,4),hs2p(6)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       double precision vrt
       integer irt
@@ -2649,15 +2610,8 @@ c-----------------------------------------------------------------------
       double precision hsb
       common/ cst84 /hsb(i8,4),hs2p(6)
 
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-
       integer iam
       common/ cst4 /iam
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       save iwarn
       data iwarn/0/
@@ -3195,10 +3149,6 @@ c----------------------------------------------------------------------
       integer hs2p
       double precision hsb
       common/ cst84 /hsb(i8,4),hs2p(6)
-
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
 c----------------------------------------------------------------------
 c                                 assemblage flags
 c                                 ----------------
@@ -3273,10 +3223,6 @@ c-----------------------------------------------------------------------
 
       double precision cp0
       common/ cst71 /cp0(k0,k5)
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       integer ikp
       common/ cst61 /ikp(k1)
@@ -3394,7 +3340,7 @@ c----------------------------------------------------------------------
       double precision x, y, wt(3), px(3), py(3), div, dst(4), x0, x1, 
      *                 dist
 
-      integer jloc, iloc, j, i, k, l, jmax, np, jd, j0, linc,
+      integer jloc, iloc, j, i, k, l, jmax, npp, jd, j0, linc,
      *        itri(4), jtri(4), ijpt, jam, kinc, jmin, getqud,
      *        imin, imax, ktri(4), ltri(4), ibest, quad(2), pi(4,4)
 
@@ -3411,9 +3357,6 @@ c----------------------------------------------------------------------
 
       integer iam
       common/ cst4 /iam
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       character fname*10, aname*6, lname*22
       common/ csta7 /fname(h9),aname(h9),lname(h9)
@@ -3450,7 +3393,7 @@ c                                 no data at point, set ijpt = 0 and return
 c                                 duplicate assignment because ias is in common
 c                                 na und? removed duplication 6/23
       ias = iap(jd)
-      np = iavar(1,ias)
+      npp = iavar(1,ias)
       ijpt = 1
       itri(1) = iloc
       jtri(1) = jloc
@@ -3461,7 +3404,7 @@ c                                 landed right on a node with data
 c                                 exit if interpolation is off
       if (iopt(4).eq.0) return
 c                                 check for solvus
-      if (solvs3(ias,np)) then 
+      if (solvs3(ias,npp)) then 
 c                                 a solvus, turn interpolation off, warn and return
          if (.not.warned.and.lopt(31)) then
  
@@ -3831,9 +3774,6 @@ c----------------------------------------------------------------------
       logical onalin
 
       double precision x1,y1,x2,y2,x3,y3,wt(*)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
       onalin = .true.
 
@@ -3949,7 +3889,7 @@ c----------------------------------------------------------------------
 
       end
 
-      logical function solvs3 (iam,np)
+      logical function solvs3 (iam,npp)
 c-----------------------------------------------------------------------
 c function to check if an assemblage contains immiscible phases from 
 c phase id's.
@@ -3958,14 +3898,14 @@ c-----------------------------------------------------------------------
  
       include 'perplex_parameters.h'
 
-      integer i, j, np, iam
+      integer i, j, npp, iam
 c-----------------------------------------------------------------------
       solvs3 = .false.
 
       if (nopt(8).lt.1d0) then  
 
-         do i = 1, np-1
-            do j = i+1, np
+         do i = 1, npp-1
+            do j = i+1, npp
                if (idasls(i,iam).eq.idasls(j,iam)) then
                   solvs3 = .true.
                   return

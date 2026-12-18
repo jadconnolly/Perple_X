@@ -173,7 +173,7 @@ c                                 gridded pseudosection construction
 
       end 
 
-      subroutine check1 (iop5,iop6,iop7,id,n,ntot,imatch)
+      subroutine check1 (iop5,iop6,iop7,id,n,ntt,imatch)
 c----------------------------------------------------------------------
 c checkr  - subroutine to check exclusions by phase identity
 c           if imatch = 0 the assemblage id matches the criteria
@@ -182,7 +182,7 @@ c----------------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer i, n, id(n), kex(k8), ntot, imatch, iop5, iop6, iop7, 
+      integer i, n, id(n), kex(k8), ntt, imatch, iop5, iop6, iop7, 
      *        itic, itis, j
 
       integer ixct, iex, ict, jex
@@ -196,15 +196,15 @@ c----------------------------------------------------------------------
 
          if (iop5.eq.1) then      
  
-            if (ntot.lt.ixct(1)) goto 99  
+            if (ntt.lt.ixct(1)) goto 99  
 c                                 initialize kex
-            do i = 1, ntot
+            do i = 1, ntt
                kex(i) = 0 
             end do 
 c                                 show only with assemblage:
             itic = 0
 
-            do i = 1, ntot
+            do i = 1, ntt
 c                                 skip occurences of immiscible phases
                do j = 1, itic
                   if (id(i).eq.kex(i)) exit
@@ -228,7 +228,7 @@ c                                 all the phases requested:
 
          if (iop6.eq.1) then
 c                                 reject fields that contain a phase:
-            do i = 1, ntot
+            do i = 1, ntt
 
                call checki (2,id(i),itis)
                if (itis.eq.0) cycle
@@ -241,7 +241,7 @@ c                                 no match
          end if
 
          if (iop7.eq.1) then
-            do i = 1, ntot
+            do i = 1, ntt
                call checki (3,id(i),itis)
                if (itis.eq.0) cycle 
 c                                 name matches a phase in the field
@@ -281,7 +281,7 @@ c                                 minimum group size (cells) to warrant a label
 
       integer m, k, i, hfill, maxvar, j, 
      *        ipoly, idr(k5), iop5, iop6, jop0, minvar, id, 
-     *        iop7, imatch, iend, ivar, jj, ii, ntot,
+     *        iop7, imatch, iend, ivar, jj, ii, ntt,
      *        ictr, grp, in,
      *        ix, iy, iix, jix, jcoor, isol, ngrp, l, dii, djj
 
@@ -376,13 +376,13 @@ c                                 true phase assemblage counter
          do j = 1, loopy, jinc
 
             ipoly = iap(igrd(i,j))
-            ntot = iavar(3,ipoly)
+            ntt = iavar(3,ipoly)
 c
-            do k = 1, ntot
+            do k = 1, ntt
                idr(k) = idasls(k,ipoly)
             end do 
 c                                 check assemblage constraints
-            call check1 (iop5,iop6,iop7,idr,k5,ntot,imatch)
+            call check1 (iop5,iop6,iop7,idr,k5,ntt,imatch)
 
             if (imatch.eq.1) then
 c                                 this node won't be drawn 
@@ -419,13 +419,13 @@ c                                 at top of strip
                   y1 = y10
                end if 
 c                                 at top of strip, draw it variance based fill
-               ivar = icp + isat + 2 - ntot
+               ivar = icp + isat + 2 - ntt
 
                if (ivar.eq.2) then
 c                                 divariant, no fill
                   call psrect (x1,x2,y1,y2,rline,cwidth,0)
 
-               else if (ntot.eq.0) then 
+               else if (ntt.eq.0) then 
 c                                  failed minimization
                   call psrecb (x1,x2,y1,y2,rline,cwidth) 
 
@@ -441,7 +441,7 @@ c                                   but one is using that anyway. 7.2.0 JADC.
 
                else 
 c                                 variance > 7
-                  if (hfill.eq.0.and.ntot.ne.0) then 
+                  if (hfill.eq.0.and.ntt.ne.0) then 
 c                                 write warning, ask fill style
                      write (*,1000) 
 
@@ -825,7 +825,7 @@ c psgrd1 - subprogram draw 1d gridded minimization diagrams.
 
       integer k, hfill, jop0,
      *        j, ipoly, idr(k5), iop5, iop6, jmin, jmax,
-     *        iop7, imatch, iend, ivar, jj, ntot,
+     *        iop7, imatch, iend, ivar, jj, ntt,
      *        nlab, ngix, ngrp(nlmx), klab(nlmx)
 
       double precision x, y, x1, y1, x2, y2, xl,
@@ -859,13 +859,13 @@ c                                default fill mode by variance:
          x = x + dx 
 
          ipoly = iap(igrd(1,j))
-         ntot = iavar(3,ipoly)
+         ntt = iavar(3,ipoly)
 c
-         do k = 1, ntot
+         do k = 1, ntt
             idr(k) = idasls(k,ipoly)
          end do 
 c                                 check assemblage constraints
-         call check1 (iop5,iop6,iop7,idr,k5,ntot,imatch)
+         call check1 (iop5,iop6,iop7,idr,k5,ntt,imatch)
 c                                 get range of centroids
          if (j.gt.jmax) jmax = j 
          if (j.lt.jmin) jmin = j
@@ -889,7 +889,7 @@ c                                 at top of strip
             end if 
 c                                 going to draw something
 c                                 variance based fill
-            ivar = icp + isat - ntot
+            ivar = icp + isat - ntt
 
             if (ivar.eq.0) then
 c                                 white (no fill)
@@ -904,7 +904,7 @@ c                                 george's 11/12/2025 version
 
             else 
 
-               if (hfill.eq.0.and.ntot.gt.0) then 
+               if (hfill.eq.0.and.ntt.gt.0) then 
 c                                 write warning
                      write (*,1000)
 c                                 suppress > hexavariant fills
@@ -1145,10 +1145,6 @@ c                                 working arrays
       double precision zz, pa, p0a, xx, ww, yy, wl, pp
       common/ cxt7 /yy(m4),zz(m4),pa(m4),p0a(m4),xx(h4,mst,msp),ww(m1),
      *              wl(m17,m18),pp(m4)
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       integer ix,iy,mvar
       double precision z,zt

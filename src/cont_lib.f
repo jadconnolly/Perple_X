@@ -14,7 +14,7 @@ C----------------------------------------------------------------
 
       include 'perplex_parameters.h'
 
-      integer nseg,npts,npcs,mcon,i,np,j,ipts,istart,k,
+      integer nseg,npts,npcs,mcon,i,npp,j,ipts,istart,k,
      *         ncon,ipiece,iswit,iout
 
       double precision rline,cmin,dcon,thick,c
@@ -142,9 +142,9 @@ c                                 write title info
 
          if (iout.eq.1) write (69,*) 'contor: ',k
 
-         np = npiece(k)
-         if (np.gt.0) then 
-            do i = 1, np
+         npp = npiece(k)
+         if (npp.gt.0) then 
+            do i = 1, npp
                ipts = ipiecs(2,ipiece)
                if (iout.eq.1) write (69,*) 'segment: ',i
                 

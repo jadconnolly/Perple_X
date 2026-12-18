@@ -1,19 +1,19 @@
 --------------------------------------------------------------------------------
      Timing                    min.         % of total
 
-  Static G calculation       0.14531             2.8
-  Dynamic G calculation       3.8849            75.6
-  Static LP                  0.46875E-02         0.1
-  Dynamic LP                 0.22604             4.4
-  Successive QP              0.81224            15.8
-  Total of above              5.0732            98.7
-  Total elapsed time          5.1385           100.0
+  Static G calculation       0.15573             1.3
+  Dynamic G calculation       6.2927            50.6
+  Static LP                  0.15625E-02         0.0
+  Dynamic LP                 0.51901             4.2
+  Successive QP               1.2643            10.2
+  Total of above              8.2333            66.2
+  Total elapsed time          12.432           100.0
 --------------------------------------------------------------------------------
   Other statistics:
 
-     Good SLP minimizations               970
-     Bad SLP minimizations                  8
-     Good SQP minimizations            228016
-     Bad SQP minimizations               1769
-     SQP G evaluations               10372254
+     Good SLP minimizations               861
+     Bad SLP minimizations                 89
+     Good SQP minimizations            354551
+     Bad SQP minimizations               1820
+     SQP G evaluations               14602454
 --------------------------------------------------------------------------------

@@ -1022,7 +1022,7 @@ c----------------------------------------------------------------------
 
       double precision c1,c2,c3,c5,c6,c7,xo,xs,xh2,yco,xh2o,d1,d2,d3,
      *                 d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15,d16,
-     *                 d17,d18,d19,d20,d21,d22,d23,d24,d25,f10,r1,g1,
+     *                 d17,d18,d19,d20,d21,d22,d23,d24,d25,f10,r2,g1,
      *                 g2,r0,e1,e2,e3,e4,t14,t31,t37,t39,t43,t45,g,
      *                 t27,t49,t55,t61,t65,t67,t71,t73,t74,t80,t88,t98,
      *                 dg,t10,t11,t25,f2,f3,f4,f7,f8,f9,f11,f12,t4,f13,
@@ -1044,7 +1044,7 @@ c----------------------------------------------------------------------
       d25 = d10 + 2d0 
       f10 = 3d0*d2
 
-100   r1 = xh2o
+100   r2 = xh2o
 
       it = 0 
       ier = 0 
@@ -1188,7 +1188,7 @@ c                                 converged:
       yco = -(d2*t4*xh2o + d3*xh2o*t11)/
      *       (d4*t10*xh2o - d7*xh2*t4 - d8*t25)
 c                                 is new xh2o same as guess?:
-      if (dabs(xh2o-r1).lt.nopt(50)) goto 9999
+      if (dabs(xh2o-r2).lt.nopt(50)) goto 9999
 
       jt = jt + 1
 
@@ -1212,7 +1212,7 @@ c----------------------------------------------------------------------
 
       integer ier,jt,it
 
-      double precision c1,c2,c3,c5,c6,c7,xo,xh2,yco,xh2o,r1,g1,
+      double precision c1,c2,c3,c5,c6,c7,xo,xh2,yco,xh2o,r2,g1,
      *                 g2,r0,t39,t43,t45,t27,t49,t61,t65,t71,
      *                 t10,t11,f2,f3,f4,f7,f8,t4,
      *                 f1,t32,f5,f6,f,t47,df,g0,g3,g4,g5,g6,g7,
@@ -1250,7 +1250,7 @@ c----------------------------------------------------------------------
       c26 = 2d0*g8
       c27 = 5d0*g9
 
-100   r1 = xh2o
+100   r2 = xh2o
       t1 = xh2o**2
       t2 = t1*xh2o
  
@@ -1401,7 +1401,7 @@ c                                 converged:
 99    yco = -((g1-g2)*xh2o**2+((1d0-g3)*xh2o-(g4+g5)*xh2)*xh2**2)*xh2o/
      *       ((((g6-g7)*xh2o+(1d0+c1-xo-g8)*xh2)*xh2o-g9*xh2**4)*xh2)
 c                                 is new xh2o same as guess?:
-      if (dabs(xh2o-r1).lt.nopt(50)) goto 9999
+      if (dabs(xh2o-r2).lt.nopt(50)) goto 9999
 
       jt = jt + 1
 
@@ -1716,7 +1716,6 @@ c                                 compute graphite activity:
 
       end
 
-
       subroutine hosrk5 (fo2,fs2)
 c-----------------------------------------------------------------------
 c program to calculate H-O-S speciation as a function of XO using
@@ -1752,9 +1751,6 @@ c-----------------------------------------------------------------------
 
       double precision f
       common/ cst11 /f(3)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       save ins, jns
       data ins, jns/ 1,5,6,7,8,1/
@@ -1891,10 +1887,6 @@ c-----------------------------------------------------------------------
 
       double precision f
       common/ cst11 /f(3)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-      save / cst59 /
 
       save ins,jns
       data ins, jns/1,5,7,1/
@@ -2641,7 +2633,6 @@ c-----------------------------------------------------------------------
 
       double precision units, r13, r23, r43, r59, zero, one, r1
       common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-      save / cst59 /
 
       save b,r,p0
       data b,r,p0 /1.465d0,8.314d-3,2d0/
@@ -2777,7 +2768,6 @@ c-----------------------------------------------------------------------
 
       double precision units, r13, r23, r43, r59, zero, one, r1
       common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-      save / cst59 /
 
       save b,r,p0
 
@@ -7193,10 +7183,6 @@ c----------------------------------------------------------------------
       integer ibuf,hu,hv,hw,hx   
       double precision dlnfo2,elag,gz,gy,gx
       common/ cst100 /dlnfo2,elag,gz,gy,gx,ibuf,hu,hv,hw,hx
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-      save / cst59 /
 
       double precision eqk
       common / csteqk /eqk(nsp)

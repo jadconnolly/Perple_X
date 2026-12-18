@@ -442,27 +442,31 @@ c                                 derivative of the bulk composition (component,
       double precision txco
       common/ csts2d /txco(m25), tpct, tcct, itxp(m24), dkp(m24), stpct
 
-      logical rkwak, kwak0
+      logical rkwak, kwak0, lmus
       integer rids, rkds, rnpt
       double precision rcp, rsum, rsmo
-      common/ cxt12a /rcp(k5),rsum,rsmo,rids,rkds,rnpt,rkwak,kwak0
+      common/ cxt12a /rcp(k5), rsum, rsmo, rids, rkds, rnpt, rkwak,
+     *                kwak0, lmus
 c                                 flag for near stable static compositions 
       logical ststbl
       common/ cststb /ststbl(k1)
 c                                 local solution model logical variables
       logical depmod,laar,ordmod,recip,modres,unbd
       common/ cst160 /depmod,laar,ordmod,recip,modres,unbd
-c                                 compenent degeneracy flags/counters
+c                                 compenent degeneracy flags/counters  
+      logical dpos, dneg, dsscan
+      common / cstdis / dpos(k5), dneg(k5), dsscan
+
       logical dispro
       integer idegen, idg, jdegen, jdg
-      common/ cst315 /idegen, idg(k5), jdegen, jdg(k5), dispro(k0)
+      common/ cst315 /idegen, idg(k5), jdegen, jdg(k5), dispro(k5)
 c
       integer jndq, jdqf, iq
       double precision dqfg, dq
       common/ cxt9 /dqfg(m3,m4,h9),dq(m4),jndq(m4,h9),jdqf(h9),iq(m4)
 c                                 lagged chemical potentials:
-      double precision xmu
-      common/ cxt43 /xmu(k8)
+      double precision lmu
+      common/ cxt43 /lmu(k8)
 c                                 plot_option_file options
       logical plopt
       integer piopt
@@ -487,6 +491,37 @@ c                                 global assemblage pointers
 
       character*5 zname
       common/ cst29a /zname
+
+      integer ntotl, npairs
+      common / cst86 / ntotl, npairs
+
+      integer idaq, jdaq
+      logical laq
+      common / cxt3 / idaq, jdaq, laq
+c                                 composition and model flags
+c                                 for final adaptive solution
+      integer kkp, np, ncpd, ntot
+      double precision cp3, amt
+      common / cxt15 / cp3(k0, k19), amt(k19), kkp(k19), np, ncpd, ntot
+
+      double precision smu
+      common / cst323 / smu
+
+      logical pin
+      common / cyt2 / pin(j3)
+
+      integer iorig, jnsp, iy2p
+      common / cst159 / iorig(m4), jnsp(m4), iy2p(m4)
+c                                 configurational entropy variables :
+      integer lterm, ksub
+      common / cxt1i / lterm(m11, m10, h9), ksub(m0, m11, m10, h9)
+
+      integer jfct, jmct, jprct, jmuct
+      common / cst307 / jfct, jmct, jprct, jmuct
+
+c                                  constants, ratios, fractions
+      double precision units, r13, r23, r43, r59, zero, one, r1
+      common / cst59 / units, r13, r23, r43, r59, zero, one, r1
 
       integer iwt
       common/ cst209 /iwt

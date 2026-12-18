@@ -202,7 +202,7 @@ c-----------------------------------------------------------------------
       integer liw, lw, iter, idead, jstart, opt, i, j,
      *        idead1, jter, iprint, lpprob, xphct
 
-      logical quit
+      logical quit, cmpctd
 
       parameter (liw=2*k21+3,lw=2*(k5+1)**2+7*k21+5*k5)
 
@@ -225,9 +225,6 @@ c-----------------------------------------------------------------------
       double precision xa,b,xc
       common/ cst313 /xa(k5,k1),b(k5),xc(k1),xis(k1+k5)
 
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
       integer npt,jdv
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
@@ -237,10 +234,15 @@ c                                 are identified in jdv(1..npt)
       quit = .false.
       opt = npt
       idead1 = 0
+      cmpctd = .false.
 
       jphct = jpoint
 c                                 global composition coordinate counter
       zcoct = 0
+c                                 save mu's for AQLAGD recalc branch AND
+c                                 for a reset to previous iteration results
+c                                 generally.
+      call savlmu
 c                                 --------------------------------------
 c                                 generate pseudo compounds for the first 
 c                                 iteration from static arrays
@@ -295,7 +297,7 @@ c                                 iter is incremented before the operations,
 c                                 i.e., on the nth iteration, iter is n+1
          iter = iter + 1
 c                                 cold 0/warm 1 start
-         if (iopt(38).eq.2) then
+         if (iopt(38).eq.2.and..not.cmpctd) then
             jstart = 1
          else 
             jstart = 0
@@ -415,6 +417,29 @@ c                                 the zco array.
          call savpa (.false.)
 
          if (quit) exit
+c                                 save mu's for AQLAGD recalc branch AND
+c                                 for a reset to previous iteration results
+c                                 generally.
+         call savlmu
+
+         if (lopt(32)) then
+c                                 7.3.5 handle stale aq refinement points:
+            if (lopt(75)) then
+c                                 eliminate fluid pseudocompounds
+c                                 from the dynamic list, this is necessary
+c                                 because the fluid pseudocompounds were
+c                                 generated from the penultimate iteration,
+c                                 and the fluid speciation may have changed
+               call cmpctr (is,cmpctd)
+
+            else
+c                                 refresh stale points instead, calls cmpctr
+c                                 to elimate any points that can't be refreshed.
+               call rfrshq (is,cmpctd)
+
+            end if
+
+         end if
 c                                 save old counter 
          xphct = jphct
 c                                 generate new pseudocompounds
@@ -424,14 +449,207 @@ c                                 set the new values of is, x
          x(xphct+1:jphct) = 0d0
          bl(xphct+1:jphct) = 0d0
          bu(xphct+1:jphct) = 1d0
-c                                  save the old count
-         xphct = jphct
 
       end do
 
       if (iter.gt.iopt(20).and.idead.eq.0) call lpwarn (108,'REOPT')
 
       end
+
+      subroutine savlmu
+c-----------------------------------------------------------------------
+c set penultimate lmu array required by gaqlgd for it's recalc branch
+c-----------------------------------------------------------------------
+      implicit none
+
+      include 'perplex_parameters.h'
+
+      logical mus
+      double precision mu
+      common/ cst330 /mu(k8),mus
+c-----------------------------------------------------------------------
+      lmus = mus
+
+      if (mus) lmu(1:kbulk) = mu(1:kbulk)
+
+      end
+
+      subroutine rfrshq (is,cmpctd)
+c-----------------------------------------------------------------------
+c updates the speciation of fluid psuedocompounds for the current chemical
+c potentials prior to calling resub. if respeciation fails the bad actors
+c are identified by badid(1:nbad) these are then eliminated from the
+c refinement point list by cmpctr.
+c-----------------------------------------------------------------------
+      implicit none
+
+      include 'perplex_parameters.h'
+
+      integer is(*),i, j, k, ids, newph
+
+      logical bad, cmpctd
+
+      double precision gg
+
+      integer jphct
+      double precision g2, cp2, c2tot
+      common/ cxt12 /g2(k21),cp2(k5,k21),c2tot(k21),jphct
+
+      integer nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
+      common/ cst337 /nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
+
+      double precision z, pa, p0a, xx, w, y, wl, pp
+      common/ cxt7 /y(m4),z(m4),pa(m4),p0a(m4),xx(h4,mst,msp),
+     *              w(m1),wl(m17,m18),pp(m4)
+
+      double precision x
+      common/ scrtch /x(k21)
+c-----------------------------------------------------------------------
+
+      cmpctd = .false.
+
+      newph = jpoint
+
+      do i = jpoint + 1, jphct
+
+         bad = .false.
+
+         if (.not.quack(i)) then
+c                                 a lagged speciation fluid refinement
+c                                 point.
+            ids = jkp(i)
+
+            call ingsol (ids)
+
+            pa(1:ns) = zco(icoz(i)+1:icoz(i)+ns)
+
+            call gaqlgd (gg,ids,.false.)
+
+            bad = rkwak.or.abort1
+
+            if (abort1) abort1 = .false.
+
+            if (.not.bad) then
+
+               bad = isnan(rsum).or.isnan(rsmo).or.isnan(gg)
+               if (.not.bad) bad = rsum.le.0d0.or.rsmo.le.0d0
+
+            end if
+
+            if (bad) then
+               cmpctd = .true.
+               cycle
+            end if
+c                               check for non-zero compositions of degenerate components
+            do k = 1, idegen
+
+               j = idg(k)
+
+               if (dispro(j)) cycle
+
+               if (dabs(rcp(j))/rsum.gt.zero) then
+
+                  bad = .true.
+
+                  exit
+
+               end if
+
+            end do
+
+            if (bad) then
+
+               cmpctd = .true.
+
+               cycle
+
+            end if
+
+            cp2(1:icomp,i) = rcp(1:icomp)/rsum
+            g2(i) = gg/rsum
+            c2tot(i) = rsum/rsmo
+
+         end if
+
+         newph = newph + 1
+
+         cp2(:,newph) = cp2(:,i)
+         g2(newph) = g2(i)
+         c2tot(newph) = c2tot(i)
+
+         if (newph.ne.i) then
+
+            jkp(newph) = jkp(i)
+            hkp(newph) = hkp(i)
+            icoz(newph) = icoz(i)
+            quack(newph) = quack(i)
+c                                 the x's are approximate as a consequence
+c                                 of respeciation, but the solver ain't gonna
+c                                 care.
+            x(newph) = x(i)
+            is(newph) = is(i)
+
+         end if 
+
+      end do
+
+      jphct = newph
+
+      end
+
+      subroutine cmpctr (is,cmpctd)
+c-----------------------------------------------------------------------
+c eliminate aqueous speciated compounds from the previous iteration from
+c the list of refinement points
+c-----------------------------------------------------------------------
+      implicit none
+
+      include 'perplex_parameters.h'
+
+      integer  i, newph, is(*)
+
+      logical cmpctd
+
+      integer jphct
+      double precision g2, cp2, c2tot
+      common/ cxt12 /g2(k21),cp2(k5,k21),c2tot(k21),jphct
+
+      double precision x
+      common/ scrtch /x(k21)
+
+      integer xis
+      double precision xa,b,xc
+      common/ cst313 /xa(k5,k1),b(k5),xc(k1),xis(k1+k5)
+c-----------------------------------------------------------------------
+      cmpctd = .false.
+
+      newph = jpoint
+
+      do i = jpoint + 1, jphct
+
+         if (.not.quack(i)) cycle
+
+         newph = newph + 1
+         cp2(:,newph) = cp2(:,i)
+         g2(newph) = g2(i)
+         c2tot(newph) = c2tot(i)
+         jkp(newph) = jkp(i)
+         hkp(newph) = hkp(i)
+         icoz(newph) = icoz(i)
+         quack(newph) = quack(i)
+         x(newph) = x(i)
+         is(newph) = is(i)
+
+      end do
+
+      if (jphct.gt.newph) then
+
+         cmpctd = .true.
+         jphct = newph
+
+      end if
+
+      end 
 
       subroutine resub (iter,idead)
 c----------------------------------------------------------------------
@@ -452,9 +670,6 @@ c----------------------------------------------------------------------
 
       integer ikp
       common/ cst61 /ikp(k1)
-
-      integer ntot,npairs
-      common/ cst86 /ntot,npairs
 
       integer npt,jdv
       double precision cptot,ctotal
@@ -481,7 +696,13 @@ c                                 refine as necessay:
 
       do kd = 1, npt
 
-         if (iter.eq.1) then 
+         idif = 0
+
+         if (iter.eq.1) then
+c                                 resub copies idif to lsdv(kd) to initialize x for a warm start
+c                                 by reopt after only the first call to resub. it is not used as input
+c                                 by savrpc and savkwk.
+            if (jdv(kd).le.jpoint) idif = jdv(kd)
 c                                 static array pointer is
             id = jdv(kd) + istct - 1
 c                                 solution model pointer is
@@ -554,7 +775,7 @@ c                                 this could be recovered without calculation, b
 c                                 here it is simply recalculated and saved. additionally
 c                                 for lagged speciation it is necessary to establish
 c                                 whether the solvent is pure by calculation.
-         if (iter.eq.1) then 
+         if (iter.eq.1) then
 
             gg = gsol1 (ids,.true.)
 
@@ -583,15 +804,11 @@ c                                 a normal solution or multicomponent solvent
 c                                 a speciated electrolytic fluid, skip
 c                                 pure 1-species solvent, this may cause
 c                                 bad warm start behavior
-               idif = jdv(kd)
-
-               call savkwk (gg,0d0,swap,idif)
+               call savrpc (gg,0d0,swap,idif)
 
             end if
 
          else
-
-            idif = jdv(kd)
 c                                 iter > 1
             if (lopt(32).and.ksmod(ids).eq.39) then
 c                                 for lagged speciation calculate and update
@@ -601,7 +818,7 @@ c                                 electrolytic fluid, set kwak0 to record state
                kwak0 = rkwak
 c                                 save with 0-threshold, i.e., should always 
 c                                 replace existing speciated points
-               if (.not.rkwak) call savkwk (gg,0d0,swap,idif)
+               if (.not.rkwak) call savrpc (gg,0d0,swap,idif)
 
             end if
 
@@ -708,9 +925,6 @@ c----------------------------------------------------------------------
       integer npt,jdv
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
       kcoct = 0
 
@@ -739,15 +953,19 @@ c                                 (savdyn)
             ycoor(kcoct+1:kcoct+nstot(ids)) = 
      *                            zco(icoz(id)+1:icoz(id)+nstot(ids))
 
-            if (lopt(58).and.(.not.refine.or.lopt(55))) then
+            if (.not.refine.or.lopt(55)) then
 
-               pa(1:nstot(ids)) = zco(icoz(id)+1:icoz(id)+nstot(ids))
+               if (lopt(58).or.lopt(78).and..not.quack(id)) then
+
+                  pa(1:nstot(ids)) = zco(icoz(id)+1:icoz(id)+nstot(ids))
 c                                 only for pp comparison
-               if (lorder(ids)) call makepp (ids)
+                  if (lorder(ids)) call makepp (ids)
 
-               call savdyn (ids)
+                  call savdyn (ids)
 
-            end if
+               end if
+
+            end if 
 
          else
 
@@ -799,14 +1017,6 @@ c-----------------------------------------------------------------------
       include 'perplex_parameters.h'
 
       integer i, id1, id2, ids
-c                                 composition and model flags
-c                                 for final adaptive solution
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       integer npt,jdv
       double precision cptot,ctotal
@@ -885,14 +1095,7 @@ c----------------------------------------------------------------------
       external solvs1, solvs4
 c                                 -------------------------------------
 c                                 global variables:
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-c                                 composition and model flags
-c                                 for final adaptive solution
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-c                                  x-coordinates for the final solution
+c                                 x-coordinates for the final solution
       integer kd, na1, na2, na3, nat
       double precision x3, caq
       common/ cxt16 /x3(k5,h4,mst,msp),caq(k5,l10),na1,na2,na3,nat,kd
@@ -1325,9 +1528,6 @@ c----------------------------------------------------------------------
 
       integer nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
       common/ cst337 /nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
 c                                 load the indepedent endmeber fractions 
       pa(1:nstot(ids)) = pa3(jd,1:nstot(ids))
@@ -1454,11 +1654,6 @@ c                                 x-coordinates for the final solution
       integer kd, na1, na2, na3, nat
       double precision x3, caq
       common/ cxt16 /x3(k5,h4,mst,msp),caq(k5,l10),na1,na2,na3,nat,kd
-c                                 composition and model flags
-c                                 for final adaptive solution
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       integer npt,jdv
       double precision cptot,ctotal
@@ -1634,11 +1829,6 @@ c----------------------------------------------------------------------
 
       integer ic,jc,i,j,ids
 c                                 -------------------------------------
-c                                 composition and model flags
-c                                 for final adaptive solution
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 c                                 x-coordinates for the final solution
       integer kd, na1, na2, na3, nat
       double precision x3, caq
@@ -1695,9 +1885,9 @@ c----------------------------------------------------------------------
       integer jphct, i, j, k, idsol(k5), kdv(h9), nsol, ids,
      *        mpt, iam, id, jdsol(k5,k5), ksol(k5), max
 
-      external ffirst, degen 
+      external ffirst
 
-      logical degen, solvus, quit, news, solvnt(k19), rejct
+      logical solvus, quit, news, solvnt(k19), rejct
 
       double precision x(*), slam(h9), clamda(*)
 
@@ -1710,10 +1900,6 @@ c----------------------------------------------------------------------
       integer tphct
       double precision g2, cp2, c2tot
       common/ cxt12 /g2(k21),cp2(k5,k21),c2tot(k21),tphct
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       integer npt,jdv
       double precision cptot,ctotal
@@ -1732,9 +1918,6 @@ c----------------------------------------------------------------------
       integer is
       double precision a,b,c
       common/ cst313 /a(k5,k1),b(k5),c(k1),is(k1+k5)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
       npt = 0
       lcpt = 0
@@ -1853,8 +2036,6 @@ c     js(1:npt) = is(jdv(1:npt))
       if (.not.mus) then
          call muwarn (quit,0)
          return
-      else
-         xmu(1:icp) = mu(1:icp)
       end if
 
       do i = 1, isoct
@@ -2158,11 +2339,6 @@ c----------------------------------------------------------------------
       logical solvnt(1)
 
       double precision x(*)
-c                                 compositions of stable adaptive
-c                                 coordinates (and solution ids).
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       integer npt,jdv
       double precision cptot,ctotal
@@ -2256,16 +2432,8 @@ c----------------------------------------------------------------------
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
 
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-
       double precision p,t,xco2,u1,u2,tr,pr,r,ps
       common/ cst5 /p,t,xco2,u1,u2,tr,pr,r,ps
-
-      integer idaq, jdaq
-      logical laq
-      common/ cxt3 /idaq,jdaq,laq
 
       integer nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
       common/ cst337 /nq,nn,ns,ns1,sn1,nqs,nqs1,sn,qn,nq1,nsa
@@ -2276,9 +2444,6 @@ c----------------------------------------------------------------------
 
       integer ikp
       common/ cst61 /ikp(k1)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 
       save tic
       data tic/0/
@@ -2327,6 +2492,9 @@ c                                 degeneracy test, 7.1.13
             end if
 c                                 a stable point, add to list
             npt = npt + 1
+
+            if (npt.gt.k19) call errdbg ('npt > k19, stable pts yclos2')
+
             jdv(npt) = i
             amt(npt) = x(i)
             if (clamda(i).ne.0d0) is(i) = 4
@@ -2339,11 +2507,11 @@ c                                 classify as solvent/solid
                if (jd.lt.0) then
 c                                 setting abort to true signals 
 c                                 test in getmus:
-                  if (quack(-jd)) abort = .true.
+                  if (quack(i)) abort = .true.
 
                   if (ikp(-jd).eq.idaq) then
 
-                     if (.not.quack(-jd)) mpt = mpt + 1
+                     if (.not.quack(i)) mpt = mpt + 1
                      solvnt(npt) = .true.
                      test = .true.
 
@@ -2355,7 +2523,7 @@ c                                 test in getmus:
 
                else if (jd.eq.idaq) then
 
-                  if (.not.quack(jd)) mpt = mpt + 1
+                  if (.not.quack(i)) mpt = mpt + 1
                   solvnt(npt) = .true.
                   test = .true.
 
@@ -2447,16 +2615,26 @@ c                                 and lopt(71) and a solute component is
 c                                 undersaturated
          if (abort) then
 c                                 report as error, no output
-               idead = 101
+            idead = 101
+
 
          else if (.not.mus) then
 
-            call muwarn (quit,iter)
-            mu(1:icp) = xmu(1:icp)
+            if (lopt(32).and..not.lmus) then
+c                                 terminate if AQLAGD and no previous
+c                                 chemical potentials, no output written
+               idead = 105
+               return
 
-         else
+            else
+c                                 muwarn sets quit = true, but the optimization
+c                                 result will be output. getmus assigns mu's nopt(7)
+c                                 on failure.
+               call muwarn (quit,iter)
+c                                 why bother?
+               if (lopt(32).and.lmus) mu(1:icp) = lmu(1:icp)
 
-            xmu(1:icp) = mu(1:icp)
+            end if
 
          end if
 
@@ -2523,6 +2701,9 @@ c                                 accept if it differs by some tolerance
             end if 
 
             kpt = kpt + 1
+
+            if (npt+kpt.gt.k19) call errdbg ('YCLOS2: increase k19')
+
             jmin(kpt) = jmin(i)
             clam(kpt) = clam(i)
 c                                 temporarily use jdv(i>npt) for degeneracy test
@@ -2541,6 +2722,7 @@ c                                 sort if too many
          do i = 1, kpt
 
            npt = npt + 1
+
            jdv(npt) = jmin(i)
 
            if (lopt(34)) call dumper (2,jdv(npt),hkp(jdv(npt)),
@@ -2606,13 +2788,6 @@ c----------------------------------------------------------------------
       integer npt,jdv
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
       kpt = 0
       rej = 0
@@ -2677,10 +2852,6 @@ c----------------------------------------------------------------------
 
       double precision cp
       common/ cst12 /cp(k5,k10)
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       integer ikp
       common/ cst61 /ikp(k1)
@@ -2758,15 +2929,10 @@ c                                 each iteration:
 c           call chkpa (jds)
 c                                 save endmember fractions
             pa3(i,1:nstot(jds)) = pa(1:nstot(jds))
-c                                 get and save the composition
-c                                 getscp uses the jdv pointer
-c                                 only for lagged speciation
-
-c DEBUG rkwak, prior to May 21, 2025 this DEBUG code set rkwak
-c to .false. (meaning speciated), regardless of static/dynamic
-c all satic compounds are not speciated, ergo it's not clear to 
-c me why this did not cause problems. I doubt this is necessary.
-
+c                                 get and save the composition getscp uses the jdv 
+c                                 pointer only for lagged speciation
+c                                 setting rkwak = .false. forces getscp
+c                                 to use the static composition matrix
             if (.not.stic) rkwak = .false.
 
             call getscp (scp,cptot(i),jds,jdv(i))
@@ -2937,11 +3103,7 @@ c----------------------------------------------------------------------
       common/ cxt46 /x, y
 
       integer hcp, idv
-      common/ cst52  /hcp,idv(k7) 
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
+      common/ cst52  /hcp,idv(k7)
 
       logical mus
       double precision mu
@@ -2950,9 +3112,6 @@ c----------------------------------------------------------------------
       integer npt,jdv
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c----------------------------------------------------------------------
       ier = 1
       error = .false.
@@ -3269,9 +3428,6 @@ c------------------------------------------------------------------------
       integer is
       double precision a,b,c
       common/ cst313 /a(k5,k1),b(k5),c(k1),is(k1+k5)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c------------------------------------------------------------------------
       idead = 0
 c                                 bounds test
@@ -3467,49 +3623,72 @@ c                                 includes saturated phase components
 
       end
 
-      logical function degen (index,array)
-c----------------------------------------------------------------------
-c check compounds for degeneracy
-c----------------------------------------------------------------------
-      implicit none
+!      logical function degen 
+!c----------------------------------------------------------------------
+!c  check compounds for degeneracy in savrpc, added in 7.3.5
+!c----------------------------------------------------------------------
+!      implicit none
+!
+!      include 'perplex_parameters.h'
+!
+!      integer i, j
+!c----------------------------------------------------------------------
+!
+!      degen = .false.
+!
+!      do i = 1, idegen
+!
+!         j = idg(i)
+!
+!         if (dispro(j)) cycle
+!
+!         if (dabs(comp(j)/rsum).gt.zero) then
+!            degen = .true.
+!            return
+!         end if
+!
+!      end do
+!
+!      end
 
-      include 'perplex_parameters.h'
-
-      integer i, index, array
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
-
-      integer is
-      double precision a,b,c
-      common/ cst313 /a(k5,k1),b(k5),c(k1),is(k1+k5)
-
-      integer jphct
-      double precision g2, cp2, c2tot
-      common/ cxt12 /g2(k21),cp2(k5,k21),c2tot(k21),jphct
-c----------------------------------------------------------------------
-
-      degen = .false.
-c                                 turn test off if aq_oxide_components, 
-c                                 in principle this would allow disproportionation
-c                                 for non-elemental components
-      if (lopt(36)) return
-
-      do i = 1, idegen
-
-         if (array.eq.1) then 
-            if (a(idg(i),index).gt.zero) then
-               degen = .true.
-               exit
-            end if
-         else if (array.eq.2) then 
-            if (cp2(idg(i),index).gt.zero) then
-               degen = .true.
-               exit
-            end if
-         end if 
-
-      end do
-
-      end
+!      logical function degen (index,array)
+!c----------------------------------------------------------------------
+!c check compounds for degeneracy, commented out from yclos1, ca 9/18
+!c----------------------------------------------------------------------
+!      implicit none
+!
+!      include 'perplex_parameters.h'
+!
+!      integer i, index, array
+!
+!      integer is
+!      double precision a,b,c
+!      common/ cst313 /a(k5,k1),b(k5),c(k1),is(k1+k5)
+!
+!      integer jphct
+!      double precision g2, cp2, c2tot
+!      common/ cxt12 /g2(k21),cp2(k5,k21),c2tot(k21),jphct
+!c----------------------------------------------------------------------
+!
+!      degen = .false.
+!
+!      do i = 1, idegen
+!c                                 skip components capable of disproportionation
+!         if (dispro(idg(i))) cycle
+!
+!         if (array.eq.1) then 
+!            if (a(idg(i),index).gt.zero) then
+!               degen = .true.
+!               exit
+!            end if
+!         else if (array.eq.2) then 
+!            if (cp2(idg(i),index).gt.zero) then
+!               degen = .true.
+!               exit
+!            end if
+!         end if 
+!
+!      end do
+!
+!      end
 

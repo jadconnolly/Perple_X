@@ -61,9 +61,6 @@ c-----------------------------------------------------------------------
       logical refine, lresub
       common/ cxt26 /refine,lresub,tname
 
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
-
       integer iam
       common/ cst4 /iam
 
@@ -221,7 +218,7 @@ c                                 the total time is in etime(30)
          write (n,1010) 'Total of above       ',
      *                  tt/60.,tt/etime(30)*1d2
          write (n,1010) 'Total elapsed time   ',
-     *                  etime(30)/60.,1d2
+     *                  (etime(30)-btime(30))/60.,1d2
          if (n.ne.6) then 
 
             write (n,1020)
@@ -336,9 +333,6 @@ c-----------------------------------------------------------------------
 
       double precision vmax,vmin,dv
       common/ cst9  /vmax(l2),vmin(l2),dv(l2)
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       integer fmode,ifrct,ifr
       logical gone
@@ -718,9 +712,6 @@ c-----------------------------------------------------------------------
 
       double precision v,tr,pr,r,ps
       common/ cst5  /v(l2),tr,pr,r,ps
-
-      integer jfct,jmct,jprct,jmuct
-      common/ cst307 /jfct,jmct,jprct,jmuct
 
       logical first
 
@@ -1478,9 +1469,6 @@ c------------------------------------------------------------------------
       integer is
       double precision a,b,c
       common/ cst313 /a(k5,k1),b(k5),c(k1),is(k1+k5)
-
-      double precision units, r13, r23, r43, r59, zero, one, r1
-      common/ cst59 /units, r13, r23, r43, r59, zero, one, r1
 c------------------------------------------------------------------------
       idead = 0
 c                                 compute bulk coordinate at node i,j
@@ -1817,10 +1805,6 @@ c---------------------------------------------------------------------
 
       integer jlow,jlev,loopx,loopy,jinc1
       common/ cst312 /jlow,jlev,loopx,loopy,jinc1
-
-      integer kkp, np, ncpd, ntot
-      double precision cp3, amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 
       save init
       data init/.true./
@@ -2163,10 +2147,6 @@ c---------------------------------------------------------------
       integer npt,jdv
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 c--------------------------------------------------------------- 
       sol = mod(opts,2) .eq. 1
       pl = opts/2 .eq. 1
@@ -2444,10 +2424,6 @@ c----------------------------------------------------------------------
       integer npt,jdv
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 c----------------------------------------------------------------------
       if (.not.recov) then
 
@@ -2573,10 +2549,6 @@ c---------------------------------------------------------------
       integer npt,jdv
       double precision cptot,ctotal
       common/ cst78 /cptot(k19),ctotal,jdv(k19),npt
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 c--------------------------------------------------------------- 
       type = 0
       liq = .false.
@@ -3386,10 +3358,6 @@ c-----------------------------------------------------------------------
       integer fmode,ifrct,ifr
       logical gone
       common/ frct1 /fmode,ifrct,ifr(k23),gone(k5)
-
-      integer kkp,np,ncpd,ntot
-      double precision cp3,amt
-      common/ cxt15 /cp3(k0,k19),amt(k19),kkp(k19),np,ncpd,ntot
 c----------------------------------------------------------------------- 
 c                                 fractionation effects:
       do i = 1, jbulk
