@@ -723,8 +723,8 @@ c                                 initialization
       iasct = 0
       ibulk = 0
 
-      if (jmct.gt.0) call errdbg 
-     *               ('Frac2d not set up for mobile components')
+      if (kbulk.ne.icp)
+     *   call errdbg ('Frac2d not set up for constrained components')
 
       if (flsh) then 
 c                                 the y coordinate increases downward in frac2d

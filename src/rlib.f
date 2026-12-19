@@ -14697,7 +14697,7 @@ c                                  normal optimization (reopt)
 
                if (cblk(i).eq.0d0.and..not.dispro(i)) then
 c                                 check that the solvent does not contain
-c                                 a degenerated. this can occur
+c                                 a degenerated component. this can occur
 c                                 when fractionation eliminates a component
 c                                 from the bulk. once this happens, it's possible
 c                                 that a refinement point may contain the absent

@@ -1179,7 +1179,10 @@ c                                 loaded into caq(i,1:ns+aqct)
                if (quack(jdv(i))) then 
 c                                 pure solvent phase, if lopt(74) this is 
 c                                 to be reported as a failed optimization.
-                  if (lopt(74)) abort1 = .true.
+                  if (lopt(74)) then
+                     abort1 = .true.
+                     return
+                  end if
 
                   msol = 0d0
 
@@ -1204,7 +1207,7 @@ c                                 impure solvent, get speciation
 c                                 ximp is a dummy
                   call gaqlgd (ximp,i,.true.)
 
-                  if (rkwak.and.lopt(74)) then
+                  if (rkwak) then
 c                                 it probably ONLY happened when no chemical
 c                                 potentials were obtained after the initial 
 c                                 optimization, so lagged speciation wasn't
@@ -1218,6 +1221,9 @@ c                                 the point? at least for pure water, for
 c                                 more complex solvents it's conceivable the
 c                                 composition was generated with a different
 c                                 set of chemical potentials.
+
+c                                 the above are all true and no longer possible
+c                                 in 7.3.5, i.e., this should not happen.
                      abort1 = .true.
                      return
 

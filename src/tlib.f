@@ -37,7 +37,7 @@ c----------------------------------------------------------------------
       integer n
 c----------------------------------------------------------------------
       write (n,'(/,a,//,a)') 
-     *     'Perple_X release 7.3.5 Dec 18, 2026.',
+     *     'Perple_X release 7.3.5 Dec 19, 2026.',
 
      *     'Copyright (C) 1986-2026 James A D Connolly '//
      *     '<www.perplex.ethz.ch/copyright.html>.'
@@ -610,7 +610,7 @@ c                                 aq_error_ver102 - exit on pure + impure solven
       lopt(72) = .true.
 c                                 aq_error_ver103 - exit on extrapolation of HKF g-func
       lopt(73) = .true.
-c                                 aq_error_ver104 - exit on failed respeciation in avrger
+c                                 aq_error_ver104 - exit on failed speciation in avrger
       lopt(74) = .true.
 c                                 use cmpctr to eliminate stale speciated fluid refinement points,
 c                                 if ~lopt(75) the stale refinempoints are refreshed by refshq and
@@ -736,10 +736,9 @@ c                                 phase composition key
             if (iam.lt.3) then
 
                write (*,'(/,a)') 'aq_bad_results is obsolete in 7.0.'
-     *                          //'10+ use aq_error_ver100-ver104 to'//
+     *                          //'10+ use aq_error_ver100-ver103 to'//
      *                            ' control error handling.'
-               write (*,'(a)') 'Continue (Y/N)?'
-               if (.not.readyn()) call errpau
+               call wrnstp
 
             end if
 
@@ -760,7 +759,7 @@ c                                  don't abort if HKF-gfunc is out of range
             if (val.eq.'F') lopt(73) = .false.
 
          else if (key.eq.'aq_error_ver104') then
-c                                  don't abort on failed respeciation
+c                                  don't abort on failed speciation
             if (val.eq.'F') lopt(74) = .false.
 
          else if (key.eq.'error_ver109') then
@@ -2115,7 +2114,7 @@ c                                 lopt(73)
      *           '[T] F, out-of-range HKF g abort',/,
 c                                 lopt(74)
      *        4x,'aq_error_ver104         ',l1,9x,
-     *           '[T] F, abort on failed respeciation',/,
+     *           '[T] F, abort on failed speciation',/,
 c                                 lopt(31)
      *        4x,'warning_ver637          ',l1,9x,'[T] F',/,
 c                                 lopt(79)
@@ -9903,7 +9902,7 @@ c                             jprct+1..icomp -> (jmct.ne.0) mobile components
       jprct = icomp - jmct
 c                             kbulk counter used for aq speciation which allows
 c                             saturated + mobile components
-      kbulk = jfct
+      kbulk = jfct + jmct
 c                             excluded phases
       ixct = 0
 c                             decode excluded phases
@@ -10374,9 +10373,7 @@ c                                ipot was not originally set = 1 and i'm
 c                                not sure there's any reason to do so. 7.1.19
 c                                experimenatally sets to 2. 
       ipot = 2
-
       jbulk = icp
-      kbulk = icp
 c                                 true => flush model, ~true => subducting column
       read (n8,*) dynam
 c                                 this is just a trick to avoid changing the variable 
