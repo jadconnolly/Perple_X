@@ -37,7 +37,7 @@ c----------------------------------------------------------------------
       integer n
 c----------------------------------------------------------------------
       write (n,'(/,a,//,a)') 
-     *     'Perple_X release 7.3.5 Dec 19, 2026.',
+     *     'Perple_X release 7.3.5 Dec 23, 2026.',
 
      *     'Copyright (C) 1986-2026 James A D Connolly '//
      *     '<www.perplex.ethz.ch/copyright.html>.'
@@ -736,7 +736,7 @@ c                                 phase composition key
             if (iam.lt.3) then
 
                write (*,'(/,a)') 'aq_bad_results is obsolete in 7.0.'
-     *                          //'10+ use aq_error_ver100-ver103 to'//
+     *                          //'10+ use aq_error_ver100-ver104 to'//
      *                            ' control error handling.'
                call wrnstp
 
